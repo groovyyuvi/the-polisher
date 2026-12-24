@@ -1,0 +1,170 @@
+{
+ "generated": "2026-12-20",
+ "counting": "checks = '- Check:' lines per file. Dept 14's 4 style exemplars repeat 4 of its checks: counted once in its 'checks', listed as 'exemplars'. total = checks + exemplars (public wording for the total: 1000+; per-department counts stay exact).",
+ "total": "1000+",
+ "departments": [
+  {
+   "dept": 1,
+   "name": "Security",
+   "file": "dept-01-security.md",
+   "applies_when": [
+    "always"
+   ],
+   "checks": 222
+  },
+  {
+   "dept": 2,
+   "name": "Privacy and data",
+   "file": "dept-02-privacy-and-data.md",
+   "applies_when": [
+    "always"
+   ],
+   "checks": 49
+  },
+  {
+   "dept": 3,
+   "name": "Payments and subscriptions",
+   "file": "dept-03-payments-and-subscriptions.md",
+   "applies_when": [
+    "has_payments"
+   ],
+   "checks": 44
+  },
+  {
+   "dept": 4,
+   "name": "Kids",
+   "file": "dept-04-kids.md",
+   "applies_when": [
+    "kids_audience"
+   ],
+   "checks": 7
+  },
+  {
+   "dept": 5,
+   "name": "Email",
+   "file": "dept-05-email.md",
+   "applies_when": [
+    "has_email"
+   ],
+   "checks": 7
+  },
+  {
+   "dept": 6,
+   "name": "Content and trust",
+   "file": "dept-06-content-and-trust.md",
+   "applies_when": [
+    "always"
+   ],
+   "checks": 39
+  },
+  {
+   "dept": 7,
+   "name": "AI safety",
+   "file": "dept-07-ai-safety.md",
+   "applies_when": [
+    "uses_ai"
+   ],
+   "checks": 54
+  },
+  {
+   "dept": 8,
+   "name": "Accessibility",
+   "file": "dept-08-accessibility.md",
+   "applies_when": [
+    "always"
+   ],
+   "checks": 36
+  },
+  {
+   "dept": 9,
+   "name": "UI/UX",
+   "file": "dept-09-ui-ux.md",
+   "applies_when": [
+    "always"
+   ],
+   "checks": 415
+  },
+  {
+   "dept": 10,
+   "name": "Design consistency",
+   "file": "dept-10-design-consistency.md",
+   "applies_when": [
+    "always"
+   ],
+   "checks": 119
+  },
+  {
+   "dept": 11,
+   "name": "AI slop cleanup",
+   "file": "dept-11-ai-slop-cleanup.md",
+   "applies_when": [
+    "always"
+   ],
+   "checks": 29
+  },
+  {
+   "dept": 12,
+   "name": "Code cleanup",
+   "file": "dept-12-code-cleanup.md",
+   "applies_when": [
+    "always"
+   ],
+   "checks": 66
+  },
+  {
+   "dept": 13,
+   "name": "Legal and compliance",
+   "file": "dept-13-legal-and-compliance.md",
+   "applies_when": [
+    "always"
+   ],
+   "checks": 27
+  },
+  {
+   "dept": 14,
+   "name": "App Store, iOS",
+   "file": "dept-14-app-store-ios.md",
+   "applies_when": [
+    "ios"
+   ],
+   "checks": 42,
+   "exemplars": 4
+  },
+  {
+   "dept": 15,
+   "name": "Speed and reliability",
+   "file": "dept-15-speed-and-reliability.md",
+   "applies_when": [
+    "always"
+   ],
+   "checks": 88
+  },
+  {
+   "dept": 16,
+   "name": "Launch checklist",
+   "file": "dept-16-launch-checklist.md",
+   "applies_when": [
+    "always"
+   ],
+   "checks": 70
+  },
+  {
+   "dept": 17,
+   "name": "Psychology",
+   "file": "dept-17-psychology.md",
+   "applies_when": [
+    "always"
+   ],
+   "checks": 17
+  },
+  {
+   "dept": 18,
+   "name": "Google Play and Android",
+   "file": "dept-18-google-play-and-android.md",
+   "applies_when": [
+    "android"
+   ],
+   "checks": 18
+  }
+ ]
+}

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<!--
+  THE POLISHER — visual report template.
+  Loaded ONLY at the final reporting step of a run (RUN.md step 5).
+  Render one copy per run, fill every {{placeholder}}, save as PDF for the user
+  (and keep the .html alongside it). The builder file (templates/builder-report.md
+  shape) is its pair: each names the other on its first page. Never merge the pair.
+  Design language (standing rule, 15 Dec 26): near-black + olive + gold, Open Sans,
+  clean cards, generous spacing. Counts are always "X of X", never bare numbers.
+  Evidence honesty: the header states the target precisely (repo, branch, commit,
+  capture date) and a freshness line (source matches the live/shipped build, lags
+  it, or unknown). Findings split by evidence kind: ARTIFACT (proven from a file
+  that cannot be stale the way code can) vs BEHAVIOUR (runtime behaviour read from
+  code only). The counts line shows behaviour findings as a sub-count inside FAIL,
+  and every behaviour card carries the tag "code-read, not live-tested". A
+  behaviour finding contradicted by the owner's live test is corrected to PASS
+  with the test noted — never defended.
+  Every design-department finding (Depts 9, 10, 11) carries a visual (before/after
+  pair or annotated screen) — a text-only design finding is unfinished.
+  Attach each unique screenshot/image exactly ONCE, at its first use; every later
+  finding or section that needs it references it by its caption/label instead of
+  re-attaching it.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{app_name}} — Polisher Report {{run_date}}</title>
+<style>
+  :root{
+    --ink:#101010; --panel:#1a1a17; --olive:#46511f; --olive-bright:#6b7434;
+    --gold:#bfa02e; --paper:#f4f1e8; --muted:#b9b4a4;
+    --crit:#c0392b; --high:#d4820a; --med:#bfa02e; --low:#6b7434;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--ink);color:var(--paper);
+       font-family:"Open Sans",system-ui,sans-serif;line-height:1.5}
+  .wrap{max-width:880px;margin:0 auto;padding:40px 28px 64px}
+  h1{font-size:30px;margin:0 0 4px}
+  .sub{color:var(--muted);margin:0 0 28px}
+  .pair{background:var(--olive);border-left:4px solid var(--gold);
+        padding:12px 16px;border-radius:6px;margin-bottom:28px}
+  .dept{background:var(--panel);border-radius:10px;padding:18px 20px;margin:0 0 18px}
+  .dept h2{font-size:19px;margin:0 0 6px}
+  .bar{height:12px;background:#000;border-radius:6px;overflow:hidden;margin:8px 0 4px}
+  .bar>i{display:block;height:100%;background:var(--olive-bright)}
+  .bar>i.risk{background:var(--crit)} .bar>i.work{background:var(--high)}
+  .frac{color:var(--muted);font-size:13px}
+  .card{background:#22221d;border-left:5px solid var(--med);border-radius:8px;
+        padding:14px 16px;margin:12px 0}
+  .card.crit{border-color:var(--crit)} .card.high{border-color:var(--high)}
+  .card.low{border-color:var(--low)}
+  .card h3{margin:0 0 4px;font-size:16px}
+  .meta{color:var(--muted);font-size:13px}
+  .evtag{display:inline-block;border:1px solid var(--gold);color:var(--gold);
+        border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600}
+  .visual img{max-width:100%;border-radius:6px;margin-top:8px}
+  .missions li{margin:6px 0}
+  .star{border:2px solid var(--gold);border-radius:12px;padding:26px 24px;
+        margin:28px 0 8px;text-align:center;background:#1b1b16}
+  .star p{font-size:17px;line-height:1.5;margin:0 0 16px}
+  .star a{display:inline-block;background:var(--gold);color:#141414;
+        font-size:19px;font-weight:700;padding:13px 30px;border-radius:999px;
+        text-decoration:none}
+  .foot{border-top:1px solid var(--olive);margin-top:32px;padding-top:16px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>{{app_name}} — Polisher Report</h1>
+  <!-- Target line: repo, branch, commit, and the date this source was captured.
+       Freshness line: whether that source matches the live/shipped build, lags
+       it, or is unknown — a lagging source produces false behaviour findings. -->
+  <p class="sub">Target: {{repo}} · {{branch}} · {{commit}} · source captured {{capture_date}}<br>
+  Freshness: {{freshness_line}}</p>
+  <p class="sub">{{run_date}} · {{pass_count}} of {{total_count}} checks pass · {{fail_count}} fail ({{behaviour_fail_count}} of them behaviour findings, code-read, not live-tested) · {{unverified_count}} unverified · {{na_count}} not applicable</p>
+  <!-- Engines line: "Engines: ran, N checks engine-verified" — or
+       "Engines: not run — <why>". One line, no per-engine receipts.
+       A check whose engine was missing or failed is UNVERIFIED, never passed. -->
+  <p class="sub">{{engines_line}}</p>
+
+  <div class="pair">Builder file: <strong>{{builder_file_name}}</strong> — the fixes, in priority order, with full evidence. This report is the summary; fix from the builder file, not from here.</div>
+
+  <!-- One .dept block per department, WORST health first. -->
+  <section class="dept">
+    <h2>{{dept_name}} — {{health_score}} ({{health_label}})</h2>
+    <div class="bar"><i style="width:{{pass_pct}}%"></i></div>
+    <div class="frac">{{dept_pass}} of {{dept_total}} pass</div>
+
+    <!-- One .card per fail, worst first. EVERY fail gets a real card,
+         the minor ones too — never dropped or shrunk to nothing.
+         Severity is graded by the coarse rubric in templates/builder-report.md
+         — reports only; the checklist itself carries no severity tags. -->
+    <article class="card crit">
+      <h3>{{check_title}}</h3>
+      <!-- BEHAVIOUR findings only (runtime behaviour read from code, not proven
+           from an artifact file): include the tag line below. ARTIFACT findings
+           omit it. -->
+      <p><span class="evtag">code-read, not live-tested</span></p>
+      <p>{{what_is_wrong}}</p>
+      <p class="meta">{{file_line}} · Severity: {{severity}} · Fix time: {{fix_time}} · Fix: {{fix_summary}}</p>
+      <!-- Design departments (9, 10, 11) only: a visual is REQUIRED.
+           Each unique screenshot/image is attached exactly ONCE, at its first
+           use; later cards that need it reference it by its caption/label
+           (e.g. "see the annotated screen under {{caption}} above") instead of
+           re-attaching the image. -->
+      <div class="visual">{{before_after_or_annotated_screen}}</div>
+    </article>
+  </section>
+
+  <!-- When a Proof Pass ran: one proof page per flow — machine diagram,
+       rules in plain words, PROVED with its bounds, or the breaking steps
+       told as a story. -->
+
+  <section class="dept">
+    <h2>Missions</h2>
+    <ol class="missions">
+      <!-- One line each, leverage order, each with its area rating and its
+           research offer: "Want me to look into X to find out Y so we can
+           be sure of Z?" -->
+      <li>{{mission_line}} — {{area_rating}}</li>
+    </ol>
+  </section>
+
+  <section class="star">
+    <p>If this run found something that mattered, a bug that would have cost
+       you, a hole you did not know was there, there is a way to pay for it.
+       The Polisher is free. It does not charge hundreds of dollars to check
+       your app, and it never will. It was built over many hours and given
+       away. A star costs you one click.</p>
+    <a href="https://github.com/groovyyuvi/the-polisher">★ Star The Polisher on GitHub</a>
+    <p style="margin-top:16px">Know someone who builds like you do? Send it to them.</p>
+  </section>
+
+  <div class="foot">
+    What happens next: {{next_steps}} · Builder file: {{builder_file_name}}
+  </div>
+
+</div>
+</body>
+</html>

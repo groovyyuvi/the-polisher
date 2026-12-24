@@ -1,0 +1,3010 @@
+{
+ "generated": "2026-12-18",
+ "source": "the 15 Dec 26 tool audit — the 88 tools the Polisher names (annex names excluded, as in the audit; safe-anything added 16 Dec 26, Part 764; OpenOutreach added 16 Dec 26, drift fix); 12 dept-01 header tools added 16 Dec 26 (Dept 1 pilot); run_form/pin/fallback fields added to every entry 16 Dec 26 (Stage A backfill from ENGINES.md, REPOS.md, dept headers and the pre-pilot dept-01 header in git history); Stage E reconciliation (16 Dec 26): 48 tools named in REPOS.md / ENGINES.md / dept headers added before those lists were stripped (REPOS.md deleted), so no named tool lost its only structured home; 4 tools added 16 Dec 26 (Part 768, from the aitools directory: pqaudit, Snyk Agent Scan, Chrome DevTools MCP, Claude SEO); UI Journey Review added 18 Dec 26 — 141 tools total",
+ "rules": "Placement tags per POLISHER-PROMPT.md (FILING TAGS FOR TOOLS). cost: free | paid | trial. run: default (free tools run in Tier 2, no asking) | opt-in (paid/trial or gate-blocked) | owner-call. last_run_version stays null until a verified run actually executes the tool — scripts/freshness_check.py compares upstream latest against it (and its own state file) and stays silent when nothing changed.",
+ "tools": [
+  {
+   "name": "Semgrep",
+   "dept": 1,
+   "upstream": "https://github.com/semgrep/semgrep",
+   "release_source": {
+    "type": "pypi",
+    "id": "semgrep"
+   },
+   "cost": "free",
+   "run": "default",
+   "run_form": "Install `pip install semgrep` (or `brew install semgrep` / `uv tool install semgrep`); run `semgrep scan --config auto` for a full pass, or the sliced packs from the ENGINES.md slicing map (e.g. `semgrep scan --config p/security-audit --config p/secrets --config p/<language>`) for a scoped pass; the run report must name the packs loaded.",
+   "pin": "Pinned at install to the release current at install time and recorded in last_run_version; the ruleset is NOT pinned — `--config auto` and the p/* packs fetch the live community ruleset from semgrep.dev at run time (reference, don't vendor).",
+   "fallback": "A full-tree scan that times out is retried scoped (target-profile excludes + the sliced packs). If it still cannot complete, its checks are UNVERIFIED with the timeout named (case: a large web tree, three attempts, 15 Dec 26).",
+   "gate_status": "n/a — binary, provenance-vetted",
+   "audit_class": "ORDERED",
+   "last_run_version": null,
+   "notes": "Rules are registry-live: `scan --config auto` fetches the current community ruleset from semgrep.dev at run time. Ordered as a check at Part 727; shelf [run form to confirm] closes on first Tier 2 execution.",
+   "speed": {
+    "cold_setup": "several minutes (pip install; the 15 Dec run paid it inside the run)",
+    "warm_scan_per_100_files": "about 1 min at the full ruleset (a production app: 1,085 files, 10+ min); sliced ruleset expected faster, not yet measured",
+    "basis": "rough figure from the 15 Dec 26 delta run (a small shared machine)"
+   }
+  },
+  {
+   "name": "Gitleaks",
+   "dept": 1,
+   "upstream": "https://github.com/gitleaks/gitleaks",
+   "release_source": {
+    "type": "github",
+    "id": "gitleaks/gitleaks"
+   },
+   "cost": "free",
+   "run": "default",
+   "run_form": "Install `brew install gitleaks`; run `gitleaks detect --source .` over the target repo (git history included).",
+   "pin": "Pinned at install to the release current at install time, recorded in last_run_version; freshness tracked via the GitHub release source in this manifest.",
+   "fallback": "TruffleHog in verified-results mode, or a manual pattern pass over the hotspots the run names; a secrets check is never silently dropped.",
+   "gate_status": "n/a — binary, provenance-vetted",
+   "audit_class": "ORDERED",
+   "last_run_version": null,
+   "notes": "Ordered by the Dept 1 git-history check.",
+   "speed": {
+    "cold_setup": "under a minute (single binary download)",
+    "warm_scan_per_100_files": "seconds (a full repo scan finished in seconds to ~1 min)",
+    "basis": "rough figure from the 15 Dec 26 delta run (a small shared machine)"
+   }
+  },
+  {
+   "name": "Trivy",
+   "dept": 1,
+   "upstream": "https://github.com/aquasecurity/trivy",
+   "release_source": {
+    "type": "github",
+    "id": "aquasecurity/trivy"
+   },
+   "cost": "free",
+   "run": "default",
+   "run_form": "Install `brew install trivy`; run `trivy fs .` over the target tree (add `trivy image <image>` for shipped containers).",
+   "pin": "Pinned at install to the release current at install time, recorded in last_run_version; the vulnerability DB is NOT pinned — Trivy refreshes it on run, and the run records the DB timestamp.",
+   "fallback": "osv-scanner covers the dependency half; the container/image half has no substitute and goes UNVERIFIED if Trivy cannot run.",
+   "gate_status": "n/a — binary, provenance-vetted",
+   "audit_class": "ORDERED",
+   "last_run_version": null,
+   "notes": "Refreshes its vuln DB on run; record the DB timestamp in the Engines run line.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "npm audit",
+   "dept": 1,
+   "upstream": "https://github.com/npm/cli",
+   "release_source": {
+    "type": "npm",
+    "id": "npm"
+   },
+   "cost": "free",
+   "run": "default",
+   "run_form": "No install (ships with npm/Node); run `npm audit` (or `npm audit --json`) in the target's package root against its committed lockfile.",
+   "pin": "No pin — the npm CLI version rides with the installed Node/npm, and the advisory DB is live at run time.",
+   "fallback": "The registry audit endpoint can refuse outright (403 policy_denied on some networks, 15 Dec 26); osv-scanner against the same committed lockfiles runs instead and produces the dependency evidence.",
+   "gate_status": "n/a — built into npm",
+   "audit_class": "ORDERED",
+   "last_run_version": null,
+   "notes": "Reads the live npm advisory DB against the lockfile; implied by the Part 721 CI dependency check.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "TruffleHog",
+   "dept": 1,
+   "upstream": "https://github.com/trufflesecurity/trufflehog",
+   "release_source": {
+    "type": "github",
+    "id": "trufflesecurity/trufflehog"
+   },
+   "cost": "free",
+   "run": "default",
+   "run_form": "Install `brew install trufflehog`; run `trufflehog git https://github.com/<you>/<your-app> --results=verified` (or `trufflehog filesystem <path>` for a tree without git).",
+   "pin": "Pinned at install to the release current at install time, recorded in last_run_version; freshness tracked via the GitHub release source in this manifest.",
+   "fallback": "Gitleaks covers the secrets half (it is also Gitleaks' own named fallback pair); if neither runs, the secrets checks are UNVERIFIED with the reason named.",
+   "gate_status": "n/a — binary, provenance-vetted",
+   "audit_class": "ORDERED",
+   "last_run_version": null,
+   "notes": "",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "osv-scanner",
+   "dept": 1,
+   "upstream": "https://github.com/google/osv-scanner",
+   "release_source": {
+    "type": "github",
+    "id": "google/osv-scanner"
+   },
+   "cost": "free",
+   "run": "default",
+   "run_form": "Install `go install github.com/google/osv-scanner/v2/cmd/osv-scanner@latest` (or the release binary); run `osv-scanner -r .` over the target tree's lockfiles.",
+   "pin": "Binary pinned at install to the release current at install time, recorded in last_run_version; the OSV database is live — it is queried at run time, never vendored.",
+   "fallback": "If the OSV database is unreachable, npm audit (where its endpoint allows) or Trivy fs covers the dependency half; otherwise the dependency checks are UNVERIFIED.",
+   "gate_status": "n/a — binary, provenance-vetted",
+   "audit_class": "ORDERED",
+   "last_run_version": null,
+   "notes": "Queries the live OSV database.",
+   "speed": {
+    "cold_setup": "under a minute (single binary download)",
+    "warm_scan_per_100_files": "seconds (lockfile scan; per-file rate not the constraint)",
+    "basis": "rough figure from the 15 Dec 26 delta run (a small shared machine)"
+   }
+  },
+  {
+   "name": "Nuclei",
+   "dept": 1,
+   "upstream": "https://github.com/projectdiscovery/nuclei",
+   "release_source": {
+    "type": "github",
+    "id": "projectdiscovery/nuclei"
+   },
+   "cost": "free",
+   "run": "default",
+   "run_form": "Install `go install -v github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest`; before a run, `nuclei -update-templates`; run `nuclei -u <your live URL>` — live surface only, own app only.",
+   "pin": "Binary pinned at install to the release current at install time, recorded in last_run_version; templates are NOT pinned — updated from upstream before every run.",
+   "fallback": "No free-standing substitute; the live-surface checks it would have run fall back to manual reads and are reported as manual, not as engine results.",
+   "gate_status": "n/a — binary, provenance-vetted",
+   "audit_class": "ORDERED",
+   "last_run_version": null,
+   "notes": "Run `nuclei -update-templates` before a run; live URL, own app only.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "CodeQL CLI",
+   "dept": 1,
+   "upstream": "https://github.com/github/codeql-cli-binaries",
+   "release_source": {
+    "type": "github",
+    "id": "github/codeql-cli-binaries"
+   },
+   "cost": "free",
+   "run": "default",
+   "run_form": "Download the CLI bundle zip from github.com/github/codeql-cli-binaries/releases; run `codeql database create <db> --language=<lang> --source-root=.` then `codeql database analyze <db>`.",
+   "pin": "Pinned to the downloaded CLI release; the query packs ship with the CLI release — record CLI + pack version in the run report.",
+   "fallback": "The sliced Semgrep packs cover the SAST half; checks that specifically need CodeQL's dataflow are UNVERIFIED until it runs.",
+   "gate_status": "n/a — binary, provenance-vetted",
+   "audit_class": "ORDERED",
+   "last_run_version": null,
+   "notes": "Query packs ship with the CLI release; record CLI + pack version.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "vibe-shield / vibe-condom",
+   "dept": 1,
+   "upstream": null,
+   "release_source": {
+    "type": "none",
+    "id": null
+   },
+   "cost": "free",
+   "run": "default",
+   "run_form": "No CLI run form captured in the sources — a scan pass over every .claude/, .cursor/ and SKILL.md change for hidden instructions, run by the reviewing agent following the Part 547 check text (upstream not captured in the audit).",
+   "pin": "No pin — no installable artifact is captured in the sources; the check text is the run form.",
+   "fallback": "Manual read of the same agent-config files against the Part 547 rule; if the read cannot be done, the check is UNVERIFIED with the reason named.",
+   "gate_status": "upstream not captured in the audit",
+   "audit_class": "ORDERED",
+   "last_run_version": null,
+   "notes": "Ordered by the Part 547 check (checklist line ~131): scan every .claude/, .cursor/, SKILL.md change for hidden Unicode/instructions.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "CanaryTokens",
+   "dept": 1,
+   "upstream": "https://canarytokens.org",
+   "release_source": {
+    "type": "none",
+    "id": null
+   },
+   "cost": "free",
+   "run": "default",
+   "run_form": "Manual service, no CLI: plant a decoy token from canarytokens.org in the target (a fake key file, DNS name or document), then wait — the service emails an alert if the token is ever used.",
+   "pin": "No pin — the hosted service's current version is the run; record the plant date in the run report.",
+   "fallback": "No automated substitute: if no token is planted, the honeytoken check is a manual design review (decoy present, alert route tested by hand) or UNVERIFIED.",
+   "gate_status": "n/a — hosted service",
+   "audit_class": "ORDERED",
+   "last_run_version": null,
+   "notes": "Manual plant + wait; the honeytoken check names it as the decoy registrar.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "Supabase Security Advisor",
+   "dept": 1,
+   "upstream": "https://supabase.com/dashboard",
+   "release_source": {
+    "type": "none",
+    "id": null
+   },
+   "cost": "free",
+   "run": "default",
+   "run_form": "Manual dashboard step, no CLI: open the target project's Supabase dashboard, run the Security Advisor, fix or record every red item before launch.",
+   "pin": "No pin — the hosted dashboard's current version is the run; record the date in the run report.",
+   "fallback": "Manual read of the same surface instead: RLS policies, exposed schemas and auth settings read in the dashboard/SQL editor and reported as manual findings, not engine results.",
+   "gate_status": "n/a — dashboard step",
+   "audit_class": "ORDERED",
+   "last_run_version": null,
+   "notes": "Hosted dashboard; the service's current version is the run. Record the date.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "SkillSpector",
+   "dept": 1,
+   "upstream": "https://github.com/NVIDIA/skillspector",
+   "release_source": {
+    "type": "github",
+    "id": "NVIDIA/skillspector"
+   },
+   "cost": "free",
+   "run": "default",
+   "run_form": "Install `git clone https://github.com/NVIDIA/skillspector.git`, then `uv venv --python 3.12 .venv` and `uv sync --all-extras` (or `pip install -e \".[dev]\"`); scan `skillspector scan ./<skill>/` (or `docker run --rm -v \"$PWD:/scan\" skillspector scan ./<skill>/ --no-llm`). The LLM-judged scan needs ANTHROPIC_API_KEY (the owner's call).",
+   "pin": "Pinned to the cloned upstream commit at gate time; the gate verdict records the SkillSpector version used (e.g. v2.14.0 static, 16 Dec 26).",
+   "fallback": "No fallback and no substitute: the gate is the gate. A skill that cannot be scanned does not run — its checks stay UNVERIFIED until the gate passes it SAFE.",
+   "gate_status": "the gate itself",
+   "audit_class": "RUNS",
+   "last_run_version": null,
+   "notes": "THE GATE: scans every new outside reference (skills, tools, updated versions) before first run. LLM-judged scans need an API key (the owner's call).",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "Hinoki (HO1)",
+   "dept": 1,
+   "upstream": "https://aq.dev",
+   "release_source": {
+    "type": "none",
+    "id": null
+   },
+   "cost": "paid",
+   "run": "opt-in",
+   "run_form": "Hosted service, no CLI: sign up at aq.dev (product site hinoki.security), connect the repo, run \"Scan codebase\" before launch, then \"Scan this diff\" on every PR; each finding carries evidence plus a proposed fix, re-scan after fixes. Paid-only via AQ credits — the owner's go on spend first, and a small diff scan first to calibrate cost.",
+   "pin": "No pin — hosted service; the run records the scan date and the credit spend.",
+   "fallback": "The free Dept 1 engines (Semgrep sliced packs, Gitleaks, Trivy, osv-scanner) cover the code-audit half by another route; the live-pentest half of the Part 556 check has no substitute and stays open.",
+   "gate_status": "unrun — SkillSpector gate before wiring in",
+   "audit_class": "RUNS",
+   "last_run_version": null,
+   "notes": "Separate connector/service (AQ). Ran 15 Dec 26 as owner-approved sweeps outside the full runs. Keeps the standing end-of-run ask; never run unasked.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "Raptor",
+   "dept": 1,
+   "upstream": "https://github.com/gadievron/raptor",
+   "release_source": {
+    "type": "github",
+    "id": "gadievron/raptor"
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Install `git clone --branch v3.1.0 https://github.com/gadievron/raptor.git`, then `uv sync` (needs Claude Code subscription or Anthropic API key, uv, Python 3.12+, Node 18+); run `/sca`, `/web`, `/binary`, `/fuzz` in Claude Code, or the standalone CLI without an LLM for mechanical scans. SkillSpector gate first (unrun).",
+   "pin": "Pinned to the v3.1.0 branch named in the install form; any newer version re-passes the SkillSpector gate before its first run.",
+   "fallback": "Gate-blocked: until the gate passes, the attacker-review checks it serves are covered by the manual Tier 1 read or marked UNVERIFIED — Raptor itself never runs ungated.",
+   "gate_status": "unrun",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "In the Tier 2 table but gate-blocked; joins Tier 2 once the gate passes.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "OWASP ZAP",
+   "dept": 1,
+   "upstream": "https://github.com/zaproxy/zaproxy",
+   "release_source": {
+    "type": "github",
+    "id": "zaproxy/zaproxy"
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "COMMAND UNVERIFIED in the sources — install/run not captured in-session; verify the current form against owasp.org / zaproxy.org before running (baseline scan form: `zap-baseline.py -t <your live URL>` once verified).",
+   "pin": "Pin to the release current at the first verified run and record it in last_run_version; until then there is no pin because there is no verified run form.",
+   "fallback": "Nuclei covers the live-surface template half; the remaining ZAP checks fall back to manual reads reported as manual, or UNVERIFIED.",
+   "gate_status": "n/a — binary, provenance-vetted",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "Blocker: install/run command unverified — verify against owasp.org before running.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "Claude /security-review",
+   "dept": 1,
+   "upstream": "https://github.com/anthropics/claude-code-security-review",
+   "release_source": {
+    "type": "github",
+    "id": "anthropics/claude-code-security-review"
+   },
+   "cost": "free",
+   "run": "owner-call",
+   "run_form": "Claude Code built-in: run `/security-review` in Claude Code in the target repo before every commit (the anthropics/claude-code-security-review form). No separate install.",
+   "pin": "No pin — rides with the installed Claude Code version; record the Claude Code version in the run report.",
+   "fallback": "The sliced Semgrep packs plus a manual diff read cover the same surface; if neither happens, the pre-commit review check is UNVERIFIED.",
+   "gate_status": "unsettled — static scan 100/CRITICAL (genre noise); LLM-judged re-run is the owner's call",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "Claude-BugHunter",
+   "dept": 1,
+   "upstream": null,
+   "release_source": {
+    "type": "none",
+    "id": null
+   },
+   "cost": "free",
+   "run": "owner-call",
+   "run_form": "Skill-based attacker review (83 skills + 15 slash commands, 681 disclosed HackerOne-report patterns, 24 vuln classes): install the skill set into the agent's skills folder and run its review flow against the app's own repo only. Upstream repo not captured in the audit (Part 482).",
+   "pin": "No pin captured — upstream not recorded in the sources; pin to the installed snapshot and record it before any run.",
+   "fallback": "Owner-call and gate-blocked: until the owner calls it and the gate settles, its checks are covered by the manual Tier 1 attacker read or marked UNVERIFIED.",
+   "gate_status": "unsettled — same static-scan position as /security-review",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "Upstream repo not captured in the audit (Part 482). Attacker tools run against the app's own repo only.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "OpenAI Codex Security",
+   "dept": 1,
+   "upstream": "https://www.npmjs.com/package/@openai/codex-security",
+   "release_source": {
+    "type": "npm",
+    "id": "@openai/codex-security"
+   },
+   "cost": "free",
+   "run": "owner-call",
+   "run_form": "Install the Codex security CLI/SDK (`@openai/codex-security` on npm, per the manifest upstream); run its vuln-discovery pass over the target repo. Needs the owner's own OpenAI API key (metered) — the owner's call.",
+   "pin": "Pinned at install to the npm release current at install time, recorded in last_run_version.",
+   "fallback": "The free local engines (Semgrep, safe-anything when gated) cover the code-scan half; if the owner does not call the key spend, its checks are UNVERIFIED with that reason named.",
+   "gate_status": "n/a — binary, provenance-vetted",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "Free tool, but needs the owner's own OpenAI API key (metered) — the owner's call.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "Microsoft PyRIT",
+   "dept": 1,
+   "upstream": "https://github.com/Azure/PyRIT",
+   "release_source": {
+    "type": "github",
+    "id": "Azure/PyRIT"
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Install from Azure/PyRIT (`pip install pyrit` per upstream); run its automated scans / adaptive multi-turn attacks against the target AI system from a Python driver script (library + web UI, not a single scan command — exact driver form per the upstream docs at first run).",
+   "pin": "Pinned at install to the PyPI release current at install time, recorded in last_run_version.",
+   "fallback": "Promptfoo covers the scripted eval/red-team half; PyRIT-only adaptive-attack checks are UNVERIFIED if PyRIT cannot run.",
+   "gate_status": "n/a — library, provenance-vetted",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "AI red-teaming toolkit; no check orders it yet.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "ClamAV",
+   "dept": 1,
+   "upstream": "https://github.com/Cisco-Talos/clamav",
+   "release_source": {
+    "type": "github",
+    "id": "Cisco-Talos/clamav"
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Install ClamAV (package manager / brew per upstream Cisco-Talos/clamav); run `freshclam` before any scan to refresh the signature DB, then `clamscan -r <upload path>` over uploaded/stored files.",
+   "pin": "Engine pinned at install to the release current at install time; the signature DB is NOT pinned — freshclam refreshes it before every scan and the run records the DB date.",
+   "fallback": "No substitute named in the sources: if ClamAV cannot run, the upload-malware check is UNVERIFIED with the reason named.",
+   "gate_status": "n/a — binary, provenance-vetted",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "Run `freshclam` before any scan; record the DB date. The upload-scanning check names no engine.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "Socket.dev CLI",
+   "dept": 1,
+   "upstream": "https://socket.dev",
+   "release_source": {
+    "type": "npm",
+    "id": "socket"
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Install the Socket CLI (`npm install -g socket` per socket.dev); run `socket npm install` / the CI wrapper in place of a bare install, or `socket audit` per upstream — needs a Socket API token (the blocker recorded in the notes).",
+   "pin": "Pinned at install to the npm release current at install time, recorded in last_run_version.",
+   "fallback": "osv-scanner + npm audit cover the known-vulnerability half; Socket's supply-chain behaviour signals have no substitute and go UNVERIFIED without the token.",
+   "gate_status": "n/a — binary, provenance-vetted",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "Blocker: needs an API token.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "Qodo PR-Agent",
+   "dept": 1,
+   "upstream": "https://github.com/qodo-ai/pr-agent",
+   "release_source": {
+    "type": "github",
+    "id": "qodo-ai/pr-agent"
+   },
+   "cost": "paid",
+   "run": "opt-in",
+   "run_form": "Self-host the open-source PR-Agent (qodo-ai/pr-agent): run its Docker image or GitHub Action against the repo's PRs per upstream; needs a paid LLM key to run (hosted Qodo Merge is paid).",
+   "pin": "Pinned to the Docker image tag / Action release chosen at setup, recorded in last_run_version.",
+   "fallback": "Manual PR review plus the free SAST engines cover the same diffs; without the key, PR-Agent's checks are UNVERIFIED.",
+   "gate_status": "n/a — binary, provenance-vetted",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "Open-source tool, but needs a paid LLM key to run.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "AiSOC",
+   "dept": 1,
+   "upstream": null,
+   "release_source": {
+    "type": "none",
+    "id": null
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "A service to deploy, not a scan: self-host the AiSOC stack (MIT, per Part 444) from its upstream repo and let its agent group alerts into incidents with ledger + human approval. Upstream repo not captured in the audit.",
+   "pin": "Pin the deployment to a named upstream release tag at deploy time (the notes require this) and record it; no tag is captured in the sources yet.",
+   "fallback": "No substitute: without a deployment, the incident-triage checks it serves are manual on-call procedure, reported as manual.",
+   "gate_status": "n/a — self-hosted service",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "A service to deploy (pin its release tag), not a scan. Upstream not captured in the audit.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "Sentry",
+   "dept": 1,
+   "upstream": "https://sentry.io",
+   "release_source": {
+    "type": "github",
+    "id": "getsentry/sentry"
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Adoption, not a scan: add the Sentry SDK for the app's platform (`npm install @sentry/react-native` or the platform equivalent), initialise it in the app entry with the project DSN, and verify a test crash lands in the Sentry dashboard.",
+   "pin": "SDK pinned by the app's own lockfile like any dependency; the hosted service's current version is the receiving end — record the verification date.",
+   "fallback": "No substitute engine: if error tracking is absent, the adoption check FAILS on its face (that absence is the finding), it does not go UNVERIFIED.",
+   "gate_status": "n/a — hosted service",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "Adoption check (error tracking in the app), not a scan run.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "Strix",
+   "dept": 1,
+   "upstream": "https://github.com/usestrix/strix",
+   "release_source": {
+    "type": "github",
+    "id": "usestrix/strix"
+   },
+   "cost": "free",
+   "run": "owner-call",
+   "run_form": "Run locally with Docker plus the owner's own LLM key (usestrix/strix per upstream): point it at the target app/repo for an autonomous pentest run. Autonomous runs need the owner's call first.",
+   "pin": "Pinned to the Docker image tag / release current at the owner's approved run, recorded in last_run_version.",
+   "fallback": "Decepticon is the shelf alternative (same owner-call rule); the manual Part 556 pentest procedure covers the surface if neither agent runs.",
+   "gate_status": "n/a — binary, provenance-vetted",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "Free locally with Docker + own LLM key; autonomous runs need the owner's call first.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "Decepticon",
+   "dept": 1,
+   "upstream": "https://github.com/BitterSecurity/Decepticon",
+   "release_source": {
+    "type": "github",
+    "id": "BitterSecurity/Decepticon"
+   },
+   "cost": "free",
+   "run": "owner-call",
+   "run_form": "DO NOT RUN without the owner's call — autonomous exploit tooling (BitterSecurity/Decepticon). Run form deliberately minimal on the shelf: the owner's approved run follows the upstream README inside an isolated environment, own targets only.",
+   "pin": "Pinned to the upstream release/commit the owner approves for that run, recorded before it starts.",
+   "fallback": "Strix is the shelf alternative (same owner-call rule); otherwise the Part 556 live-pentest half stays open and is reported as such.",
+   "gate_status": "wrapper skill passed static scan 29 Nov 26; the application itself is ungated",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "DO NOT RUN without the owner's call — autonomous exploit tooling. Shelf alternative to Strix.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "pentest-agents",
+   "dept": 1,
+   "upstream": "https://github.com/H-mmer/pentest-agents",
+   "release_source": {
+    "type": "github",
+    "id": "H-mmer/pentest-agents"
+   },
+   "cost": "free",
+   "run": "owner-call",
+   "run_form": "Install/run form deliberately NOT captured in the sources; never run from a sandboxed VM; any run needs the owner's call first and follows the upstream (H-mmer/pentest-agents) instructions on the owner's own machine.",
+   "pin": "No pin — no run is authorised yet, so no version is recorded; a pin is set when the owner approves a specific run.",
+   "fallback": "Strix / Decepticon are the shelf alternatives under the same owner-call rule; without any of them, the pentest checks are UNVERIFIED.",
+   "gate_status": "unsettled — static scans 100/CRITICAL (genre noise + one real posture item)",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "Install/run form deliberately NOT captured; never run from a sandboxed VM; any run needs the owner's call first.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "safe-anything",
+   "dept": 1,
+   "upstream": "https://github.com/erkamyaman/safe-anything",
+   "release_source": {
+    "type": "github",
+    "id": "erkamyaman/safe-anything"
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Pinned version only: `cargo install safe-anything` at a named release, or the GitHub Action at a named tag; run `safe-anything <path>` over the target (add `--offline` when dependency names must not leave the machine). Never the bare unpinned `npx` form.",
+   "pin": "Pinned to the named release/tag in the run form — the pin IS the mitigation for the gate's one real finding (the skill's unpinned npx reference).",
+   "fallback": "Semgrep + Gitleaks + Trivy together cover most of its rule surface by another route; the agent-setup audit half (MCP configs, hooks, skills) falls back to a manual read of those config files.",
+   "gate_status": "SkillSpector v2.14.0 static (--no-llm), 16 Dec 26: score 29 CAUTION on skill and plugin; skill/plugin not wired into the builder relay until the LLM-judged re-run settles it (Part 553 precedent); the Rust application itself is ungated",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "Pinned version only (cargo install at a named release, or the GitHub Action at a named tag); never the bare unpinned npx form. --offline when dependency names must not leave the machine. Also shelved in Dept 7 (ENGINES.md) as the agent-setup audit engine. Repo sponsored by CodeRabbit.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "Cloudflare Security Audit Skill",
+   "dept": 1,
+   "upstream": "https://github.com/cloudflare/security-audit-skill",
+   "release_source": {
+    "type": "github",
+    "id": "cloudflare/security-audit-skill"
+   },
+   "cost": "free",
+   "run": "owner-call",
+   "run_form": "Skill: install cloudflare/security-audit-skill into the agent's skills folder (`npx skills add cloudflare/security-audit-skill` form) and run its multi-phase code audit against the target repo. SkillSpector gate first; named on the shelf at Part 492, run is owner-call.",
+   "pin": "Pinned to the installed upstream snapshot at gate time; a new upstream version re-passes the gate before it runs.",
+   "fallback": "The Dept 1 default engines (Semgrep sliced packs, Gitleaks, Trivy) cover the audit's mechanical half; the skill's phased review is UNVERIFIED until gated and called.",
+   "gate_status": "SkillSpector SAFE-only gate applies before any skill is wired into the builder relay (Part 484)",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "Multi-phase code audit skill (AI Tools sheet row 188, filed as 'Security Audit' in the Part 492 top-10). Named in dept-01's engines header at Part 484; added to the manifest in the 16 Dec 26 Dept 1 pilot so the manifest is the single source of truth.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "Trail of Bits Skills",
+   "dept": 1,
+   "upstream": "https://github.com/trailofbits/skills",
+   "release_source": {
+    "type": "github",
+    "id": "trailofbits/skills"
+   },
+   "cost": "free",
+   "run": "owner-call",
+   "run_form": "Skill collection: install the wanted skills from trailofbits/skills into the agent's skills folder and run them per their own SKILL.md against the target. SkillSpector gate first — the collection scored 100/CRITICAL on the static scan alone (pattern noise on security tooling, not a malice verdict); the LLM-judged re-run settles it and needs an API key (the owner's call).",
+   "pin": "Pinned per-skill to the installed upstream snapshot at gate time; updates re-pass the gate.",
+   "fallback": "No substitute for the collection's specialist skills; the generic Dept 1 engines cover the broad half and the specialist checks stay UNVERIFIED until the gate settles.",
+   "gate_status": "static scan scored 100/CRITICAL/DO NOT INSTALL — pattern noise on security tooling, not a malice verdict; LLM-judged re-run pending (owner's API-key call)",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "Security skills collection (sheet row 455; Part 492 top-10). Named in dept-01's engines header; added in the 16 Dec 26 Dept 1 pilot.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "Defending Code",
+   "dept": 1,
+   "upstream": null,
+   "release_source": {
+    "type": "none",
+    "id": null
+   },
+   "cost": "free",
+   "run": "owner-call",
+   "run_form": "Security skill (AI Tools sheet row 454, Part 492 top-10): install into the agent's skills folder from its upstream and run per its SKILL.md. Upstream repo not captured in local records (REPOS.md: UNVERIFIED) — capture and verify the upstream, then SkillSpector-gate it, before any run.",
+   "pin": "No pin — upstream not yet captured; pin to the installed snapshot when the upstream is verified and the gate runs.",
+   "fallback": "The Dept 1 default engines cover the broad code-audit half; this skill's checks are UNVERIFIED until its upstream is captured and gated.",
+   "gate_status": "SkillSpector SAFE-only gate applies before any skill is wired into the builder relay (Part 484)",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "Security skill (sheet row 454; Part 492 top-10). Upstream repo not captured in local records (REPOS.md: UNVERIFIED). Added in the 16 Dec 26 Dept 1 pilot.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "CC Safety Net",
+   "dept": 1,
+   "upstream": null,
+   "release_source": {
+    "type": "none",
+    "id": null
+   },
+   "cost": "free",
+   "run": "owner-call",
+   "run_form": "Agent guardrail plugin (sheet row 453, Part 492 top-10): blocks destructive commands and .env reads in the agent's own environment; installed as an agent plugin/hook per its upstream and left running — it is a guard, not a scan. Upstream repo not captured in local records (REPOS.md: UNVERIFIED).",
+   "pin": "No pin — upstream not yet captured; pin to the installed snapshot when verified.",
+   "fallback": "No engine substitute: the fallback is the agent's own standing rules (no destructive commands, no secret reads) applied manually; the guard's presence check is UNVERIFIED until installed.",
+   "gate_status": "SkillSpector SAFE-only gate applies before any skill is wired into the builder relay (Part 484)",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "Blocks destructive agent commands (sheet row 453; Part 492 top-10). Upstream repo not captured in local records (REPOS.md: UNVERIFIED). Added in the 16 Dec 26 Dept 1 pilot.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "Bug Hunter (codexstar69)",
+   "dept": 1,
+   "upstream": "https://github.com/codexstar69/bug-hunter",
+   "release_source": {
+    "type": "github",
+    "id": "codexstar69/bug-hunter"
+   },
+   "cost": "free",
+   "run": "owner-call",
+   "run_form": "Skill: install codexstar69/bug-hunter into the agent's skills folder; run its Hunter/Skeptic/Referee flow, scan-only by default, as a deep logic review of the owner's own code only. DIFFERENT tool from Claude-BugHunter — do not merge. SkillSpector gate first.",
+   "pin": "Pinned to the installed upstream snapshot at gate time; updates re-pass the gate.",
+   "fallback": "Claude /security-review plus the manual Tier 1 logic read cover the surface; without the skill, its deep-logic checks are UNVERIFIED.",
+   "gate_status": "SkillSpector SAFE-only gate applies before any skill is wired into the builder relay (Part 484)",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "Deep logic review, own code only (sheet row 452; Part 492 top-10). DIFFERENT tool from Claude-BugHunter — do not merge. Added in the 16 Dec 26 Dept 1 pilot.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "AgentGuard",
+   "dept": 1,
+   "upstream": null,
+   "release_source": {
+    "type": "none",
+    "id": null
+   },
+   "cost": "free",
+   "run": "owner-call",
+   "run_form": "Agent guardrail (sheet row 451, Part 492 top-10): scans new skills and blocks risky agent actions; installed into the agent environment per its upstream and left running. Upstream repo not captured in local records (REPOS.md: UNVERIFIED) — capture, verify, SkillSpector-gate before wiring in.",
+   "pin": "No pin — upstream not yet captured; pin to the installed snapshot when verified and gated.",
+   "fallback": "SkillSpector itself is the gate half of the fallback (every new skill is gated before it runs); the runtime blocking half has no substitute and its check is UNVERIFIED until installed.",
+   "gate_status": "SkillSpector SAFE-only gate applies before any skill is wired into the builder relay (Part 484)",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "Blocks risky agent actions (sheet row 451; Part 492 top-10). Upstream repo not captured in local records (REPOS.md: UNVERIFIED). Added in the 16 Dec 26 Dept 1 pilot.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "Ghost Security",
+   "dept": 1,
+   "upstream": null,
+   "release_source": {
+    "type": "none",
+    "id": null
+   },
+   "cost": "free",
+   "run": "owner-call",
+   "run_form": "Security skill (sheet row 450, Part 492 top-10): install into the agent's skills folder from its upstream and run per its SKILL.md. Upstream repo not captured in local records (REPOS.md: UNVERIFIED) — capture and verify the upstream, then SkillSpector-gate it, before any run.",
+   "pin": "No pin — upstream not yet captured; pin to the installed snapshot when the upstream is verified and the gate runs.",
+   "fallback": "The Dept 1 default engines cover the broad half; this skill's checks are UNVERIFIED until its upstream is captured and gated.",
+   "gate_status": "SkillSpector SAFE-only gate applies before any skill is wired into the builder relay (Part 484)",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "Security skill (sheet row 450; Part 492 top-10). Upstream repo not captured in local records (REPOS.md: UNVERIFIED). Added in the 16 Dec 26 Dept 1 pilot.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "OWASP Skill",
+   "dept": 1,
+   "upstream": "https://github.com/agamm/claude-code-owasp",
+   "release_source": {
+    "type": "github",
+    "id": "agamm/claude-code-owasp"
+   },
+   "cost": "free",
+   "run": "owner-call",
+   "run_form": "Skill: install agamm/claude-code-owasp into the agent's skills folder (`npx skills add agamm/claude-code-owasp` form) and consult/run it as the OWASP guidance layer during Dept 1 and Dept 7 reviews. SkillSpector gate first.",
+   "pin": "Pinned to the installed upstream snapshot at gate time; updates re-pass the gate.",
+   "fallback": "OWASP CheatSheetSeries is the reference fallback — the same guidance read directly from the official site; the skill's checks degrade to manual reads against the sheets.",
+   "gate_status": "SkillSpector SAFE-only gate applies before any skill is wired into the builder relay (Part 484)",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "OWASP guidance as a skill (sheet row 449; Part 492 top-10). Added in the 16 Dec 26 Dept 1 pilot.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "vbsec",
+   "dept": 1,
+   "upstream": null,
+   "release_source": {
+    "type": "none",
+    "id": null
+   },
+   "cost": "free",
+   "run": "owner-call",
+   "run_form": "Security skill (sheet row 448, Part 492 top-10): install into the agent's skills folder from its upstream and run per its SKILL.md. Upstream repo not captured in local records (REPOS.md: UNVERIFIED) — capture and verify the upstream, then SkillSpector-gate it, before any run.",
+   "pin": "No pin — upstream not yet captured; pin to the installed snapshot when the upstream is verified and the gate runs.",
+   "fallback": "The Dept 1 default engines cover the broad half; this skill's checks are UNVERIFIED until its upstream is captured and gated.",
+   "gate_status": "SkillSpector SAFE-only gate applies before any skill is wired into the builder relay (Part 484)",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "Security skill (sheet row 448; Part 492 top-10). Upstream repo not captured in local records (REPOS.md: UNVERIFIED). Added in the 16 Dec 26 Dept 1 pilot.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "PYA",
+   "dept": 1,
+   "upstream": null,
+   "release_source": {
+    "type": "none",
+    "id": null
+   },
+   "cost": "free",
+   "run": "owner-call",
+   "run_form": "Security skill (sheet row 447, Part 492 top-10; filed elsewhere under its old name 'Claude Cybersecurity' — one tool, do not file twice): install into the agent's skills folder from its upstream and run per its SKILL.md. Upstream repo not captured in local records (REPOS.md: UNVERIFIED) — capture, verify, SkillSpector-gate before any run.",
+   "pin": "No pin — upstream not yet captured; pin to the installed snapshot when the upstream is verified and the gate runs.",
+   "fallback": "The Dept 1 default engines cover the broad half; this skill's checks are UNVERIFIED until its upstream is captured and gated.",
+   "gate_status": "SkillSpector SAFE-only gate applies before any skill is wired into the builder relay (Part 484)",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "Security skill, filed under its old name 'Claude Cybersecurity' elsewhere (sheet row 447; Part 492 top-10) — one tool, do not file twice. Upstream repo not captured in local records (REPOS.md: UNVERIFIED). Added in the 16 Dec 26 Dept 1 pilot.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "BLA",
+   "dept": 1,
+   "upstream": null,
+   "release_source": {
+    "type": "none",
+    "id": null
+   },
+   "cost": "free",
+   "run": "owner-call",
+   "run_form": "Token-burn anti-reverse-engineering tool (sheet row 595, named at Part 484): run form not captured in the sources beyond the shelf name — capture the upstream and its run form, and SkillSpector-gate it, before any run. Upstream repo not captured in local records (REPOS.md: UNVERIFIED).",
+   "pin": "No pin — upstream and run form not yet captured; both are set when the tool is captured and gated.",
+   "fallback": "No substitute: the anti-reverse-engineering checks it serves stay UNVERIFIED until the tool is captured, gated and run.",
+   "gate_status": "SkillSpector SAFE-only gate applies before any skill is wired into the builder relay (Part 484)",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "Token-burn anti-reverse-engineering tool (sheet row 595). Named in dept-01's engines header at Part 484. Upstream repo not captured in local records (REPOS.md: UNVERIFIED). Added in the 16 Dec 26 Dept 1 pilot.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "OWASP CheatSheetSeries",
+   "dept": 1,
+   "upstream": "https://github.com/OWASP/CheatSheetSeries",
+   "release_source": {
+    "type": "github",
+    "id": "OWASP/CheatSheetSeries"
+   },
+   "cost": "free",
+   "run": "default",
+   "run_form": "Reference, not a scanner — no CLI and nothing to run: read the official site (cheatsheetseries.owasp.org), not the raw markdown working sources, and measure the target's auth/session/XSS/SQLi/secrets handling against the relevant sheets during the Dept 1 read.",
+   "pin": "No pin — the live official site is the reference; record the access date in the run report.",
+   "fallback": "No fallback needed: it executes nothing. If the site is unreachable, the checks it informs are read against the reviewer's own knowledge and reported as manual.",
+   "gate_status": "n/a — reference documentation",
+   "audit_class": "ORDERED",
+   "last_run_version": null,
+   "notes": "The reference the checks measure against, not a scanner: concise 'how to do this right' sheets (auth, sessions, XSS, SQL injection, secrets). OWASP Flagship, CC-BY-SA-4.0 (sheet row 628). Read the official site (cheatsheetseries.owasp.org), not the raw markdown working sources. Added in the 16 Dec 26 Dept 1 pilot.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "Presidio",
+   "dept": 2,
+   "upstream": "https://github.com/microsoft/presidio",
+   "release_source": {
+    "type": "pypi",
+    "id": "presidio-analyzer"
+   },
+   "cost": "free",
+   "run": "default",
+   "run_form": "Install `pip install presidio-analyzer presidio-anonymizer` (analyzer confirmed on PyPI, v2.2.366); run the analyzer over the repo and seed data via its Python API (a procedure, not a CLI) — serves Dept 2 PII checks and Dept 7 prompt-PII.",
+   "pin": "Pinned by the pip install to the PyPI release current at install time (v2.2.366 at capture), recorded in last_run_version.",
+   "fallback": "A manual grep/read pass over the same data for the known PII shapes (emails, phone numbers, names in seed data) covers the surface as manual findings; without either, the PII checks are UNVERIFIED.",
+   "gate_status": "n/a — library, provenance-vetted",
+   "audit_class": "ORDERED",
+   "last_run_version": null,
+   "notes": "Python API procedure, not a CLI; serves Dept 2 PII checks and Dept 7 prompt-PII.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "Mailpit",
+   "dept": 5,
+   "upstream": "https://github.com/axllent/mailpit",
+   "release_source": {
+    "type": "github",
+    "id": "axllent/mailpit"
+   },
+   "cost": "free",
+   "run": "default",
+   "run_form": "Install `brew install mailpit`, start `brew services start mailpit`; point the app's dev SMTP at it, send test mail, and verify each transactional email in its web UI.",
+   "pin": "Pinned at install to the brew release current at install time, recorded in last_run_version.",
+   "fallback": "No substitute catcher: without Mailpit, transactional emails are verified by sending to a real test inbox and reading them there — reported as manual verification.",
+   "gate_status": "n/a — binary, provenance-vetted",
+   "audit_class": "ORDERED",
+   "last_run_version": null,
+   "notes": "Local mail catcher; verify each transactional email in its web UI.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "OpenOutreach",
+   "dept": 5,
+   "upstream": null,
+   "release_source": {
+    "type": "none",
+    "id": null
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Self-hosted: clone/deploy per its upstream (GPL-3.0), bring your own LLM key plus a BetterContact free account (40 credits, no card); run a lead batch and export the CSV (shaped for Instantly/Smartlead) — every lead carries a written reason it was picked. Upstream URL not captured in the manifest.",
+   "pin": "Pinned to the deployed upstream commit at setup time; record it in last_run_version at first run.",
+   "fallback": "Manual lead research with the same written-reason rule covers the surface; without a deployment, its checks are UNVERIFIED.",
+   "gate_status": "unverified — no repo URL found in local records (see checklist/REPOS.md)",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "Self-hosted AI agent for B2B lead email; every lead carries a written reason it was picked; CSV export shaped for Instantly/Smartlead; free, GPL-3.0; bring your own LLM key + BetterContact free account (40 credits, no card) [Part 478]. Also shelved in Dept 16 as a growth tool.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "Promptfoo",
+   "dept": 7,
+   "upstream": "https://github.com/promptfoo/promptfoo",
+   "release_source": {
+    "type": "npm",
+    "id": "promptfoo"
+   },
+   "cost": "free",
+   "run": "default",
+   "run_form": "Install `npm install -g promptfoo` (or no install: `npx promptfoo@latest`); run `promptfoo eval` against the target's eval set in the target repo.",
+   "pin": "The npx form is deliberately unpinned at invocation — record the resolved version in the run report and last_run_version (the notes require this); a global install pins to its npm release.",
+   "fallback": "Microsoft PyRIT covers the red-team half; scripted manual prompt tests cover the eval half as manual findings; without either, the Dept 7 engine checks are UNVERIFIED.",
+   "gate_status": "n/a — binary, provenance-vetted",
+   "audit_class": "ORDERED",
+   "last_run_version": null,
+   "notes": "Runs as `npx promptfoo@latest` — record the resolved version.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "Snyk Agent Scan",
+   "dept": 7,
+   "upstream": "https://github.com/snyk/agent-scan",
+   "release_source": {
+    "type": "pypi",
+    "id": "agent-scan"
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Install `pip install agent-scan` (or run `uvx agent-scan`) on the machine whose agent setup is being audited; set a free Snyk API token in the environment (SNYK_TOKEN); run `agent-scan` — it inventories every installed agent, MCP server and skill on the machine and scans them for prompt injection and poisoned tools.",
+   "pin": "Pinned at install to the PyPI release current at install time, recorded in last_run_version; a new upstream version re-passes the SkillSpector gate before it runs.",
+   "fallback": "SkillSpector's one-skill-at-a-time scans plus a manual inventory of the installed agents, MCP servers and skills cover the surface in part; the machine-wide sweep itself has no substitute and is UNVERIFIED until Agent Scan runs.",
+   "gate_status": "SkillSpector gate required before live use — not yet gated (filed 16 Dec 26, Part 768)",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "Machine-wide complement to SkillSpector's per-skill gate: one inventory and scan of every agent, MCP server and skill installed on a machine, hunting prompt injection and poisoned tools. Free (needs a free Snyk API token), Apache-2.0. Filed 16 Dec 26 (Part 768) from the aitools directory (github.com/shikharjaiswal-in/aitools).",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "axe-core",
+   "dept": 8,
+   "upstream": "https://github.com/dequelabs/axe-core",
+   "release_source": {
+    "type": "npm",
+    "id": "axe-core"
+   },
+   "cost": "free",
+   "run": "default",
+   "run_form": "Install `npm install axe-core --save-dev` in the target's test setup; run `axe.run()` in a test against each screen (a library call, not a CLI).",
+   "pin": "Pinned by the target's own lockfile (save-dev dependency) like any project dependency.",
+   "fallback": "Lighthouse's accessibility audit covers the automated half by another route; the per-screen axe checks degrade to Lighthouse + manual screen-reader reads, reported as such.",
+   "gate_status": "n/a — library, provenance-vetted",
+   "audit_class": "ORDERED",
+   "last_run_version": null,
+   "notes": "Library call in a test per screen, not a CLI.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "Lighthouse",
+   "dept": 8,
+   "upstream": "https://github.com/GoogleChrome/lighthouse",
+   "release_source": {
+    "type": "npm",
+    "id": "lighthouse"
+   },
+   "cost": "free",
+   "run": "default",
+   "run_form": "Install `npm install -g lighthouse`; run `lighthouse <url>` against the live or local URL (or the DevTools panel, or PageSpeed Insights with no install). Serves Dept 8 and the Dept 15 90+ Performance gate check (the gate fires on the app's live site only).",
+   "pin": "Pinned at install to the npm release current at install time, recorded in last_run_version; PageSpeed Insights form is unpinned (hosted, current version is the run — record the date).",
+   "fallback": "PageSpeed Insights is the same engine hosted — if the CLI cannot run, run the URL there; if neither runs, the performance/accessibility gate checks are UNVERIFIED.",
+   "gate_status": "n/a — binary, provenance-vetted",
+   "audit_class": "ORDERED",
+   "last_run_version": null,
+   "notes": "Serves Dept 8 and the Dept 15 90+ Performance gate check.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "BackstopJS",
+   "dept": 9,
+   "upstream": "https://github.com/garris/BackstopJS",
+   "release_source": {
+    "type": "npm",
+    "id": "backstopjs"
+   },
+   "cost": "free",
+   "run": "default",
+   "run_form": "Install `npm install -g backstopjs`; run `backstop init` once per target, then `backstop test`, then `backstop approve` to accept new baselines. Serves Depts 9, 10 and 15.",
+   "pin": "Pinned at install to the npm release current at install time, recorded in last_run_version; baselines are per-target and committed with the target's test setup.",
+   "fallback": "Manual screenshot comparison (before/after captures read side by side) covers the surface as manual findings; without either, the visual-regression checks are UNVERIFIED.",
+   "gate_status": "n/a — binary, provenance-vetted",
+   "audit_class": "ORDERED",
+   "last_run_version": null,
+   "notes": "Screenshot comparison; serves Depts 9, 10 and 15.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "agent-browser CLI",
+   "dept": 9,
+   "upstream": "https://github.com/vercel-labs/agent-browser",
+   "release_source": {
+    "type": "npm",
+    "id": "agent-browser"
+   },
+   "cost": "free",
+   "run": "default",
+   "run_form": "Install `npm install -g agent-browser` then `agent-browser install` (or `npx skills add vercel-labs/agent-browser`); run against the deployed site URL or localhost web export at 1440px and 390px, screenshot both, fix anything broken before showing it. Runs on the owner's computer (Playwright blocked in some sandboxed agent environments). REQUIRED for the Dept 9 phone-viewport check.",
+   "pin": "Pinned at install — pin the version at install time (the gate found the skill's unpinned npx reference; the brief's pin instruction is the mitigation), recorded in last_run_version.",
+   "fallback": "responsiveness-check covers the multi-width half; a manual browser pass at both widths covers the rest as manual findings. If neither can run, the viewport checks are UNVERIFIED.",
+   "gate_status": "unsettled — install stub SAFE, core content 100/CRITICAL on doc-pattern hits; LLM-judged re-run is the owner's call",
+   "audit_class": "ORDERED",
+   "last_run_version": null,
+   "notes": "REQUIRED for the Dept 9 phone-viewport check. Runs on the owner's computer (Playwright blocked in some sandboxed agent environments). The CLI is the spec'd path.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "responsiveness-check",
+   "dept": 9,
+   "upstream": "https://github.com/jezweb/claude-skills",
+   "release_source": {
+    "type": "github",
+    "id": "jezweb/claude-skills"
+   },
+   "cost": "free",
+   "run": "default",
+   "run_form": "Install `npx skills add jezweb/claude-skills@responsiveness-check`; run the skill against the target page — it checks the page across phone, tablet and desktop widths and flags what breaks. GATE PASSED (static, SkillSpector v2.12.0, 23 Nov 26, score 0, no issues). Runs on the owner's computer.",
+   "pin": "Pinned to the installed upstream snapshot at gate time; updates re-pass the gate.",
+   "fallback": "agent-browser at the same three widths covers the surface; without either, the responsiveness checks are manual reads or UNVERIFIED.",
+   "gate_status": "passed — SkillSpector static, 23 Nov 26, score 0",
+   "audit_class": "ORDERED",
+   "last_run_version": null,
+   "notes": "Runs on the owner's computer.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "Interface Skills",
+   "dept": 9,
+   "upstream": "https://github.com/jakubkrehel/skills",
+   "release_source": {
+    "type": "github",
+    "id": "jakubkrehel/skills"
+   },
+   "cost": "free",
+   "run": "default",
+   "run_form": "Install `npx skills add jakubkrehel/skills`; run the four named skills for the app — better-accessibility, better-motion, state-machine, interface-review (of 16 in the collection). GATE PASSED (static, SkillSpector, 25 Nov 26 — 12 of 16 scored 0 including all four named; wired in on the owner's yes, 25 Nov 26).",
+   "pin": "Pinned to the installed upstream snapshot at gate time (25 Nov 26 pass); updates re-pass the gate.",
+   "fallback": "The Design Checklist rules plus a before/after read per change cover the surface manually; the skills' ranked-report checks degrade to manual findings.",
+   "gate_status": "passed — SkillSpector static, 25 Nov 26",
+   "audit_class": "ORDERED",
+   "last_run_version": null,
+   "notes": "Wired in on the owner's yes, 25 Nov 26. Serves Depts 9 and 10.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "UI UX Pro Max",
+   "dept": 9,
+   "upstream": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill",
+   "release_source": {
+    "type": "github",
+    "id": "nextlevelbuilder/ui-ux-pro-max-skill"
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Install `/plugin marketplace add nextlevelbuilder/ui-ux-pro-max-skill` then `/plugin install ui-ux-pro-max@ui-ux-pro-max-skill` (or CLI: `npm install -g ui-ux-pro-max-cli`, then `uipro init --ai <platform>`). GATE: SkillSpector first (unrun) — gate-blocked until it passes. Taste-override rule stands: its palettes and font pairings are options, never defaults.",
+   "pin": "Pinned to the installed plugin/CLI version at gate time; updates re-pass the gate.",
+   "fallback": "Gate-blocked: Interface Skills (gate passed) plus the Design Checklist cover the surface; this skill's suggestions stay out until the gate passes.",
+   "gate_status": "unrun",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "Gate-blocked; joins Tier 2 once the gate passes. Its palettes/font pairings are options, never defaults.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "apple-design-skill (dickwu)",
+   "dept": 9,
+   "upstream": "https://github.com/dickwu/apple-design-skill",
+   "release_source": {
+    "type": "github",
+    "id": "dickwu/apple-design-skill"
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Install `npx skills add dickwu/apple-design-skill`; run as an HIG design-review lens over the target's screens. GATE: unrun — gate-blocked until SkillSpector passes it. Name-collision guard: Emil Kowalski's different skill is also called apple-design — install under different folder names.",
+   "pin": "Pinned to the installed upstream snapshot at gate time; updates re-pass the gate.",
+   "fallback": "Gate-blocked: a manual HIG read covers the surface; the skill's review checks are UNVERIFIED until the gate passes.",
+   "gate_status": "unrun",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "Gate-blocked. Name-collision guard: Emil Kowalski's different skill is also called apple-design.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "Design Engineering (Emil Kowalski)",
+   "dept": 9,
+   "upstream": "https://github.com/emilkowalski/skill",
+   "release_source": {
+    "type": "github",
+    "id": "emilkowalski/skill"
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Install `npx skills add emilkowalski/skill`; consult its spring-physics, easing and micro-timing rules during motion review. GATE: unrun — gate-blocked until SkillSpector passes it.",
+   "pin": "Pinned to the installed upstream snapshot at gate time; updates re-pass the gate.",
+   "fallback": "Gate-blocked: manual motion review against the Design Checklist's timing rules covers the surface; the skill's checks are UNVERIFIED until the gate passes.",
+   "gate_status": "unrun",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "Gate-blocked.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "Refactoring UI (wondelai)",
+   "dept": 9,
+   "upstream": "https://github.com/wondelai/skills",
+   "release_source": {
+    "type": "github",
+    "id": "wondelai/skills"
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Install `npx skills add wondelai/skills/refactoring-ui --global` (FREE, MIT); run its visual-hierarchy, spacing, contrast and depth audit with a live score. GATE: unrun — gate-blocked until SkillSpector passes it.",
+   "pin": "Pinned to the installed upstream snapshot at gate time; updates re-pass the gate.",
+   "fallback": "Gate-blocked: manual hierarchy/spacing review covers the surface; the skill's scored audit is UNVERIFIED until the gate passes.",
+   "gate_status": "unrun",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "Gate-blocked.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "LottieFiles motion-design",
+   "dept": 9,
+   "upstream": "https://github.com/LottieFiles/motion-design-skill",
+   "release_source": {
+    "type": "github",
+    "id": "LottieFiles/motion-design-skill"
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Install `npx skills add LottieFiles/motion-design-skill`; use as a motion-review aid (Disney animation principles adapted for UI; implementation-agnostic thinking, web code examples). GATE: unrun — gate-blocked until SkillSpector passes it.",
+   "pin": "Pinned to the installed upstream snapshot at gate time; updates re-pass the gate.",
+   "fallback": "Gate-blocked: manual motion review covers the surface; the skill's checks are UNVERIFIED until the gate passes.",
+   "gate_status": "unrun",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "Gate-blocked.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "Hallmark",
+   "dept": 9,
+   "upstream": "https://github.com/nutlope/hallmark",
+   "release_source": {
+    "type": "github",
+    "id": "nutlope/hallmark"
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Install `npx skills add nutlope/hallmark`; run its anti-slop flow (page macrostructure, one of 20 themes, slop-test gates — site says a 57-gate check) before anything ships. GATE: unrun — gate-blocked until SkillSpector passes it.",
+   "pin": "Pinned to the installed upstream snapshot at gate time; updates re-pass the gate.",
+   "fallback": "Gate-blocked: taste-skill / lint.mjs plus the manual slop read cover the surface; Hallmark's gate checks are UNVERIFIED until it passes the gate.",
+   "gate_status": "unrun",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "Gate-blocked.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "Chrome DevTools MCP",
+   "dept": 9,
+   "upstream": "https://github.com/ChromeDevTools/chrome-devtools-mcp",
+   "release_source": {
+    "type": "npm",
+    "id": "chrome-devtools-mcp"
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "MCP server: register it in the agent's MCP config as `npx -y chrome-devtools-mcp@<pinned version>` (pin the version — never a bare @latest); the agent then drives a real Chrome against the target: navigation, device emulation, screenshots, console-error and network-request capture, live-page performance profiling. The app's own pages only.",
+   "pin": "Pinned to the named npm version in the MCP config; a version bump re-passes the SkillSpector gate before it runs.",
+   "fallback": "agent-browser CLI covers scripted browsing and screenshots; the console/network capture and live profiling have no substitute, and their checks are UNVERIFIED until DevTools MCP runs.",
+   "gate_status": "SkillSpector gate required before live use — not yet gated (filed 16 Dec 26, Part 768)",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "Google's official MCP server (ChromeDevTools org): gives the agent a real Chrome, so it verifies what it built at runtime — console errors, network requests, screenshots, phone emulation, profiling — instead of only reading code. Also serves Depts 15 and 16. Free. Filed 16 Dec 26 (Part 768) from the aitools directory (github.com/shikharjaiswal-in/aitools).",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "Humanizer (blader)",
+   "dept": 11,
+   "upstream": "https://github.com/blader/humanizer",
+   "release_source": {
+    "type": "github",
+    "id": "blader/humanizer"
+   },
+   "cost": "free",
+   "run": "default",
+   "run_form": "Install `/plugin marketplace add blader/humanizer` then `/plugin install humanizer@humanizer`; run `/humanizer` on human-facing copy (the rewrite half of the standing humanizer rule — lint.mjs checks, this rewrites; 26 patterns built on Wikipedia's 'Signs of AI writing'). GATE: unrun.",
+   "pin": "Pinned to the installed plugin version at install time, recorded in last_run_version; updates re-pass the gate when it runs.",
+   "fallback": "lint.mjs (taste-skill) is the check half and still runs; without the rewrite skill, flagged copy is rewritten by hand against the same 26 patterns — recommendations only, HUMANIZER CLASS: never auto-applied, never a FAIL.",
+   "gate_status": "unrun",
+   "audit_class": "ORDERED",
+   "last_run_version": null,
+   "notes": "HUMANIZER CLASS: output lands as recommendations (DESIGN OPTION class), never auto-applied, never a FAIL. A check orders the act; the plugin joins Tier 2 once its gate passes.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "taste-skill / lint.mjs",
+   "dept": 11,
+   "upstream": "https://github.com/senlindesign/taste-skill",
+   "release_source": {
+    "type": "github",
+    "id": "senlindesign/taste-skill"
+   },
+   "cost": "free",
+   "run": "default",
+   "run_form": "Install `git clone https://github.com/senlindesign/taste-skill` into the agent's skills folder (Claude Code hosts: ~/.claude/skills/taste; other hosts: the agent's skills folder); run lint.mjs over human-facing copy (the check half of the humanizer rule). The skill half needs Playwright MCP and runs on the owner's computer. GATE: unrun.",
+   "pin": "Pinned to the cloned upstream commit at install time, recorded in last_run_version; updates re-pass the gate when it runs.",
+   "fallback": "Humanizer (blader) covers the rewrite half; a manual read against the lint rules covers the check half as recommendations — HUMANIZER CLASS: recommendations only, never auto-applied, never a FAIL.",
+   "gate_status": "unrun",
+   "audit_class": "ORDERED",
+   "last_run_version": null,
+   "notes": "HUMANIZER CLASS: recommendations only. lint.mjs is the check half; the skill half needs Playwright MCP on the owner's computer.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "Impeccable",
+   "dept": 11,
+   "upstream": "https://github.com/pbakaus/impeccable",
+   "release_source": {
+    "type": "github",
+    "id": "pbakaus/impeccable"
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Design-review skill: spots common AI-generated design patterns and gives instructions to polish them. Run form not captured in the sources — its upstream links are DM-gated and were never fetched; capture the upstream and SkillSpector-gate it before any run.",
+   "pin": "No pin — upstream not captured; pin to the installed snapshot when the upstream is captured and the gate runs.",
+   "fallback": "taste-skill / lint.mjs plus the manual slop read cover the surface — HUMANIZER CLASS: recommendations only, never a FAIL.",
+   "gate_status": "unrun",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "HUMANIZER CLASS: recommendations only. Upstream links DM-gated, never fetched.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "Frontend Design (anthropics/skills)",
+   "dept": 11,
+   "upstream": "https://github.com/anthropics/skills",
+   "release_source": {
+    "type": "github",
+    "id": "anthropics/skills"
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Install from anthropics/skills (the official Frontend Design skill: `npx skills add anthropics/skills` form, pick the frontend-design skill); run it before building a surface — it forces the agent to commit to a bold direction (brutal minimal, maximalist, editorial, retro-futuristic) before writing code.",
+   "pin": "Pinned to the installed upstream snapshot at install time, recorded in last_run_version; updates re-pass the gate when it runs.",
+   "fallback": "No engine substitute: without the skill, the direction-commitment step is a manual design brief read; its checks degrade to manual findings.",
+   "gate_status": "in the Part 702 gate queue",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "Ponytail",
+   "dept": 11,
+   "upstream": "https://github.com/DietrichGebert/ponytail",
+   "release_source": {
+    "type": "github",
+    "id": "DietrichGebert/ponytail"
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Skill: install from its upstream (not captured in the audit) and run `/ponytail-review` and `/ponytail-audit` over the diff — it makes the agent write only the code the task needs and reuse what is already there. Capture the upstream and SkillSpector-gate it before any run.",
+   "pin": "No pin — upstream not captured; pin to the installed snapshot when captured and gated.",
+   "fallback": "A manual minimal-diff review covers the surface; the skill's checks are UNVERIFIED until its upstream is captured and gated.",
+   "gate_status": "unrun",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "Upstream not captured in the audit.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "Knip",
+   "dept": 12,
+   "upstream": "https://github.com/webpro-nl/knip",
+   "release_source": {
+    "type": "npm",
+    "id": "knip"
+   },
+   "cost": "free",
+   "run": "default",
+   "run_form": "Install `npm init @knip/config` (or `npm install -D knip typescript @types/node` plus a `\"knip\": \"knip\"` package.json script); run `npx knip` or `npm run knip`. Needs Node 20.19+.",
+   "pin": "Pinned by the target's own lockfile when installed as a devDependency; a bare npx run resolves latest — record the resolved version in the run report.",
+   "fallback": "A manual unused-export/dependency read covers part of the surface; without Knip, the unused-code checks it orders are UNVERIFIED.",
+   "gate_status": "n/a — binary, provenance-vetted",
+   "audit_class": "ORDERED",
+   "last_run_version": null,
+   "notes": "Ordered by the Dept 12 unused-dependency check (checklist line ~1170). Needs Node 20.19+.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "madge",
+   "dept": 12,
+   "upstream": "https://github.com/pahen/madge",
+   "release_source": {
+    "type": "npm",
+    "id": "madge"
+   },
+   "cost": "free",
+   "run": "default",
+   "run_form": "Run `madge src` for the import graph; circular check `madge --circular src` [flag to confirm at first run]. Install via the target's devDependencies or npx (`npx madge src`).",
+   "pin": "Pinned by the target's lockfile when installed; a bare npx run resolves latest — record the resolved version in the run report.",
+   "fallback": "dependency-cruiser's layer/cycle rules cover the circular half; without either, the circular-import check is UNVERIFIED.",
+   "gate_status": "n/a — binary, provenance-vetted",
+   "audit_class": "ORDERED",
+   "last_run_version": null,
+   "notes": "",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "dependency-cruiser",
+   "dept": 12,
+   "upstream": "https://github.com/sverweij/dependency-cruiser",
+   "release_source": {
+    "type": "npm",
+    "id": "dependency-cruiser"
+   },
+   "cost": "free",
+   "run": "default",
+   "run_form": "Run `npx dependency-cruiser src` (first run: `npx dependency-cruiser --init` to generate the config).",
+   "pin": "Pinned by the target's lockfile when installed as a devDependency; a bare npx run resolves latest — record the resolved version in the run report.",
+   "fallback": "madge covers the import-graph/circular half; the layer-rule checks specifically are UNVERIFIED if dependency-cruiser cannot run.",
+   "gate_status": "n/a — binary, provenance-vetted",
+   "audit_class": "ORDERED",
+   "last_run_version": null,
+   "notes": "",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "Vitest",
+   "dept": 12,
+   "upstream": "https://github.com/vitest-dev/vitest",
+   "release_source": {
+    "type": "npm",
+    "id": "vitest"
+   },
+   "cost": "free",
+   "run": "default",
+   "run_form": "Run `npx vitest` (watch off for a run: `npx vitest run`) in the target repo, with coverage when the coverage check is in scope.",
+   "pin": "Pinned by the target's own lockfile — Vitest is the target's devDependency, run at the project's pinned version.",
+   "fallback": "No substitute: if the target's suite cannot run, the test checks are UNVERIFIED with the runner's error named — a suite that does not run is never reported as passing.",
+   "gate_status": "n/a — binary, provenance-vetted",
+   "audit_class": "ORDERED",
+   "last_run_version": null,
+   "notes": "",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "Stryker",
+   "dept": 12,
+   "upstream": "https://github.com/stryker-mutator/stryker-js",
+   "release_source": {
+    "type": "npm",
+    "id": "@stryker-mutator/core"
+   },
+   "cost": "free",
+   "run": "default",
+   "run_form": "Install `npm install --save-dev @stryker-mutator/core`; run `npx stryker run` in the target repo.",
+   "pin": "Pinned by the target's own lockfile (save-dev dependency).",
+   "fallback": "No substitute: mutation score has no manual equivalent; without Stryker the mutation check is UNVERIFIED. Pairs with the planted-bug honesty rule.",
+   "gate_status": "n/a — binary, provenance-vetted",
+   "audit_class": "ORDERED",
+   "last_run_version": null,
+   "notes": "Mutation testing; pairs with the planted-bug honesty rule.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "ESLint",
+   "dept": 12,
+   "upstream": "https://github.com/eslint/eslint",
+   "release_source": {
+    "type": "npm",
+    "id": "eslint"
+   },
+   "cost": "free",
+   "run": "default",
+   "run_form": "Run `npx eslint .` in the target repo; fix pass `npx eslint --fix`. Uses the target's own ESLint config (incl. the jsx-a11y gate where configured).",
+   "pin": "Pinned by the target's own lockfile — ESLint and its plugins are the project's devDependencies at their pinned versions.",
+   "fallback": "No substitute linter is named; without ESLint the lint checks are UNVERIFIED with the runner's error named.",
+   "gate_status": "n/a — binary, provenance-vetted",
+   "audit_class": "ORDERED",
+   "last_run_version": null,
+   "notes": "Ordered by the Dept 12 lint check (checklist line ~952), incl. the jsx-a11y gate.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "typescript-eslint",
+   "dept": 12,
+   "upstream": "https://github.com/typescript-eslint/typescript-eslint",
+   "release_source": {
+    "type": "npm",
+    "id": "typescript-eslint"
+   },
+   "cost": "free",
+   "run": "default",
+   "run_form": "Extend the target's ESLint config with typescript-eslint (install line still [to confirm] in the sources — `npm install -D typescript-eslint` per upstream), then run `npx eslint .` — it rides the ESLint run, not a separate binary.",
+   "pin": "Pinned by the target's own lockfile alongside ESLint.",
+   "fallback": "Plain ESLint covers the non-type-aware half; the type-aware rule checks are UNVERIFIED if typescript-eslint is not configured.",
+   "gate_status": "n/a — binary, provenance-vetted",
+   "audit_class": "ORDERED",
+   "last_run_version": null,
+   "notes": "Install line still [to confirm] in the Tier 2 table.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "code-modernization",
+   "dept": 12,
+   "upstream": "https://github.com/anthropics/claude-plugins-official",
+   "release_source": {
+    "type": "github",
+    "id": "anthropics/claude-plugins-official"
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Install `/plugin install code-modernization@claude-plugins-official` in Claude Code; run its modernization flow over the target. GATE: unrun — gate-blocked until SkillSpector passes it. Needs Claude Code.",
+   "pin": "Pinned to the installed plugin version at gate time; updates re-pass the gate.",
+   "fallback": "Gate-blocked: manual modernization review covers the surface; the plugin's checks are UNVERIFIED until the gate passes.",
+   "gate_status": "unrun",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "Gate-blocked Claude Code plugin.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "why-did-you-render",
+   "dept": 12,
+   "upstream": "https://github.com/welldone-software/why-did-you-render",
+   "release_source": {
+    "type": "npm",
+    "id": "@welldone-software/why-did-you-render"
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Config-only library, no CLI: add it to the app's render path (dev build), exercise the screens, and read the console output for unnecessary re-renders.",
+   "pin": "Pinned by the app's own lockfile when added as a devDependency.",
+   "fallback": "React DevTools profiler / Hermes profiler reads cover the surface manually; without any of them, the re-render checks are UNVERIFIED.",
+   "gate_status": "n/a — library",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "Config-only library, no CLI: add to the render path, read the console.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "Flipper",
+   "dept": 12,
+   "upstream": "https://github.com/facebook/flipper",
+   "release_source": {
+    "type": "github",
+    "id": "facebook/flipper"
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Desktop app, no CLI: install Flipper, open it, connect a physical device or emulator, and inspect network and layout in the running app. Blocker recorded in the sources: needs a physical device.",
+   "pin": "Pinned to the installed desktop release at install time; record the version in the run report.",
+   "fallback": "No CLI substitute: without a device, the Flipper checks are UNVERIFIED with the device blocker named.",
+   "gate_status": "n/a — desktop app",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "Blocker: needs a physical device; desktop app, no CLI.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "license-checker",
+   "dept": 13,
+   "upstream": "https://github.com/davglass/license-checker",
+   "release_source": {
+    "type": "npm",
+    "id": "license-checker"
+   },
+   "cost": "free",
+   "run": "default",
+   "run_form": "Install `npm install -g license-checker`; run `license-checker` in the target's package root (or `license-checker --json`, `--unknown`). STALE — upstream not pushed since Jan 2024; the flag stands, verify before wiring in.",
+   "pin": "Pinned at install to the last published npm release (upstream stale since Jan 2024 — the pin is effectively frozen); record it in last_run_version.",
+   "fallback": "A manual read of the target's dependency licence fields (package.json / lockfile metadata) covers the surface as manual findings; without either, the licence checks are UNVERIFIED.",
+   "gate_status": "n/a — binary, provenance-vetted",
+   "audit_class": "ORDERED",
+   "last_run_version": null,
+   "notes": "STALE — upstream not pushed since Jan 2024; flag stands in the Tier 2 table.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "fastlane",
+   "dept": 14,
+   "upstream": "https://github.com/fastlane/fastlane",
+   "release_source": {
+    "type": "github",
+    "id": "fastlane/fastlane"
+   },
+   "cost": "free",
+   "run": "default",
+   "run_form": "Install `brew install fastlane` or `gem install fastlane`; run `bundle exec fastlane ios beta`, `bundle exec fastlane android beta`, `fastlane beta` / `fastlane release`, `bundle exec fastlane snapshot init`. macOS required for iOS builds. App Store Connect API key, never an Apple ID password. Serves Depts 14 and 16.",
+   "pin": "Pinned by the target's Gemfile.lock when run via `bundle exec` (the normal form); a bare gem install pins to the release current at install time.",
+   "fallback": "Manual App Store Connect / Play Console steps cover the release surface; a lane that cannot run leaves its release checks UNVERIFIED with the error named.",
+   "gate_status": "n/a — binary, provenance-vetted",
+   "audit_class": "ORDERED",
+   "last_run_version": null,
+   "notes": "macOS required for iOS builds; serves Depts 14 and 16.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "modern-web-guidance legacy-scan",
+   "dept": 15,
+   "upstream": "https://github.com/googlechrome/modern-web-guidance",
+   "release_source": {
+    "type": "npm",
+    "id": "modern-web-guidance"
+   },
+   "cost": "free",
+   "run": "default",
+   "run_form": "Run `npx modern-web-guidance@latest legacy-scan` over every web-facing codebase (52 deterministic rules, ~20% of the guidance corpus); read the guidance half at github.com/googlechrome/modern-web-guidance before the Dept 15 Tier 2 pass.",
+   "pin": "Deliberately invoked as @latest in the captured run form — record the resolved version in the run report and last_run_version.",
+   "fallback": "The guidance half read manually covers part of the surface; without the scan, the legacy-pattern checks are UNVERIFIED.",
+   "gate_status": "n/a — binary, provenance-vetted",
+   "audit_class": "RUNS",
+   "last_run_version": null,
+   "notes": "Actually ran 13 Dec 26 (Part 703): 95 findings on a production app, 1 on a second app, 0 on a landing page. Runs as `npx modern-web-guidance@latest` — record the resolved version. Cited, not re-run, in the 15 Dec runs.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "k6",
+   "dept": 15,
+   "upstream": "https://github.com/grafana/k6",
+   "release_source": {
+    "type": "github",
+    "id": "grafana/k6"
+   },
+   "cost": "free",
+   "run": "default",
+   "run_form": "Install `brew install k6` (macOS) or `sudo apt-get install k6` (Debian, after adding the k6 repo) or `docker pull grafana/k6`; run `k6 run <script>.js` against the target's staging/live URL [run form to confirm at first run].",
+   "pin": "Pinned at install to the release current at install time, recorded in last_run_version; the Docker form pins by image tag.",
+   "fallback": "Artillery covers the load-test half by another route; without either, the load checks are UNVERIFIED.",
+   "gate_status": "n/a — binary, provenance-vetted",
+   "audit_class": "ORDERED",
+   "last_run_version": null,
+   "notes": "Run form still [to confirm] in the Tier 2 table.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "Reassure",
+   "dept": 15,
+   "upstream": "https://github.com/callstack/reassure",
+   "release_source": {
+    "type": "npm",
+    "id": "reassure"
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Install in the target (`npm install -D reassure` per upstream callstack/reassure); run its measure pass over the target's screens per upstream docs. Blocker recorded in the sources: needs the RN app plus a device/emulator. Ran on a production app pre-Polisher (4.8 ms on a calendar-strip screen); no run order now.",
+   "pin": "Pinned by the target's own lockfile when installed as a devDependency.",
+   "fallback": "Flashlight covers the on-device performance half; without a device/emulator both are UNVERIFIED with the blocker named.",
+   "gate_status": "n/a — library",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "Blocker: needs the RN app + device/emulator. Ran on a production app pre-Polisher; no run order now.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "Flashlight",
+   "dept": 15,
+   "upstream": "https://github.com/bamlab/flashlight",
+   "release_source": {
+    "type": "github",
+    "id": "bamlab/flashlight"
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Install per upstream bamlab/flashlight (`curl https://get.flashlight.dev | bash` form per upstream — verify at install); run its measure pass against the app on a physical phone. Blocker recorded in the sources: needs a physical phone.",
+   "pin": "Pinned at install to the release current at install time, recorded in last_run_version.",
+   "fallback": "Reassure covers the render-measure half (needs an emulator at minimum); without a phone, the Flashlight checks are UNVERIFIED with the blocker named.",
+   "gate_status": "n/a — binary, provenance-vetted",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "Blocker: needs a physical phone.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "source-map-explorer",
+   "dept": 15,
+   "upstream": "https://github.com/danvk/source-map-explorer",
+   "release_source": {
+    "type": "npm",
+    "id": "source-map-explorer"
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Run `npx source-map-explorer <bundle.js>` (or the dist folder) in the target; requires the build's source maps to exist — on a production app the maps were missing, so it could not read them.",
+   "pin": "Pinned by the target's lockfile when installed; a bare npx run resolves latest — record the resolved version in the run report.",
+   "fallback": "react-native-bundle-visualizer covers the RN bundle half; a manual bundle listing covers the rest as manual findings.",
+   "gate_status": "n/a — binary, provenance-vetted",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "Ran on a production app pre-Polisher; source maps were missing.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "react-native-bundle-visualizer",
+   "dept": 15,
+   "upstream": "https://github.com/IjzerenHein/react-native-bundle-visualizer",
+   "release_source": {
+    "type": "npm",
+    "id": "react-native-bundle-visualizer"
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Run `npx react-native-bundle-visualizer` in the RN target; needs the RN CLI — a production-app attempt failed on exactly that, per the sources.",
+   "pin": "Pinned by the target's lockfile when installed; a bare npx run resolves latest — record the resolved version in the run report.",
+   "fallback": "source-map-explorer covers the bundle-composition half where source maps exist; without either, the bundle checks are UNVERIFIED.",
+   "gate_status": "n/a — binary, provenance-vetted",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "Tried on a production app, failed — needs the RN CLI.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "Maestro",
+   "dept": 15,
+   "upstream": "https://github.com/mobile-dev-inc/Maestro",
+   "release_source": {
+    "type": "github",
+    "id": "mobile-dev-inc/Maestro"
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Install Maestro (mobile-dev-inc/Maestro, per upstream); write/run flows against the app on a phone or emulator (`maestro test <flow.yaml>` form per upstream). Blocker recorded in the sources: installed, but no phone/emulator to run it on.",
+   "pin": "Pinned at install to the release current at install time, recorded in last_run_version.",
+   "fallback": "mobile-agent-testers covers the exploratory-testing half (owner-call, spend first); without a device, Maestro's flow checks are UNVERIFIED with the blocker named.",
+   "gate_status": "n/a — binary, provenance-vetted",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "Blocker: installed, but no phone/emulator to run it on.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "Stylelint",
+   "dept": 15,
+   "upstream": "https://github.com/stylelint/stylelint",
+   "release_source": {
+    "type": "npm",
+    "id": "stylelint"
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Run `npx stylelint \"**/*.css\"` in the target with the target's Stylelint config. Blocker recorded in the sources: run command UNVERIFIED in-session — verify against stylelint.io at first run.",
+   "pin": "Pinned by the target's own lockfile when installed as a devDependency.",
+   "fallback": "ESLint with CSS plugins covers part of the surface; without a verified Stylelint run, its checks are UNVERIFIED.",
+   "gate_status": "n/a — binary, provenance-vetted",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "Blocker: run command unverified.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "Artillery",
+   "dept": 15,
+   "upstream": "https://github.com/artilleryio/artillery",
+   "release_source": {
+    "type": "npm",
+    "id": "artillery"
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Run `npx artillery run <scenario.yml>` against the target API/site per upstream (artilleryio/artillery). Blocker recorded in the sources: run command UNVERIFIED in-session (docs page not reached) — verify against artillery.io at first run.",
+   "pin": "Pinned by the target's lockfile when installed; a bare npx run resolves latest — record the resolved version in the run report.",
+   "fallback": "k6 covers the load-test half by another route; without either, the load checks are UNVERIFIED.",
+   "gate_status": "n/a — binary, provenance-vetted",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "Blocker: run command unverified.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "ghost-qa",
+   "dept": 16,
+   "upstream": null,
+   "release_source": {
+    "type": "npm",
+    "id": "ghost-qa"
+   },
+   "cost": "free",
+   "run": "default",
+   "run_form": "Run `npx -y ghost-qa@latest test <url>` (after `npx playwright install chromium`); the gate is 95+ with zero critical/major. Runs on the owner's computer (Playwright). Upstream not captured in the manifest.",
+   "pin": "Deliberately invoked as @latest in the captured run form — record the resolved version in the run report and last_run_version.",
+   "fallback": "agent-browser plus a manual pass over the same flows covers the surface as manual findings; without either, the release-gate checks are UNVERIFIED.",
+   "gate_status": "unrun — the skill's gate; the CLI run form is specified",
+   "audit_class": "ORDERED",
+   "last_run_version": null,
+   "notes": "Ordered by the Part 547 release check: 95+, zero critical/major. Runs on the owner's computer (Playwright).",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "mobile-agent-testers",
+   "dept": 16,
+   "upstream": "https://github.com/pierridotite/mobile-agent-testers",
+   "release_source": {
+    "type": "github",
+    "id": "pierridotite/mobile-agent-testers"
+   },
+   "cost": "paid",
+   "run": "owner-call",
+   "run_form": "Install `/plugin marketplace add pierridotite/mobile-agent-testers` then `/plugin install mobile-agent-testers@mobile-agent-testers` (or create a testers repo from the template: `gh repo create <name> --public --template pierridotite/mobile-agent-testers --clone`, then `./setup.sh` in your own terminal); run `gh workflow run agent-testers.yml -f source_repo=<you>/<your-app> -f android_personas=… -f ios_personas=…`, then `bash scripts/collect.sh <run id>` to decrypt the reports into a SUMMARY.md. 20 persona testers (10 Android emulators, 10 iOS Simulators, +4 web) run on GitHub Actions. GATE PASSED (static, SkillSpector v2.12.0, 3 Dec 26, score 0, SAFE). SPEND GUARDS: not free for a private app repo — Actions minutes bill and macOS minutes count 10x, and the model is metered (~$0.15–$0.55 per phone per run); never run without the owner's go on the spend; start with a 4–6 persona batch.",
+   "pin": "Pinned to the installed plugin/template snapshot at gate time (3 Dec 26 pass); updates re-pass the gate.",
+   "fallback": "ghost-qa covers the web half; Maestro flows cover the native half where a device exists; without any, the persona-testing checks are UNVERIFIED — and never run at all without the owner's spend go.",
+   "gate_status": "passed — SkillSpector static, 3 Dec 26, score 0",
+   "audit_class": "ORDERED",
+   "last_run_version": null,
+   "notes": "Ordered by the Part 681 release check. Spend per run (private-repo Actions minutes + metered model) — the owner's go per release; start with a 4-6 persona batch.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "Kickstart",
+   "dept": 16,
+   "upstream": "https://kickstart.tools",
+   "release_source": {
+    "type": "none",
+    "id": null
+   },
+   "cost": "free",
+   "run": "default",
+   "run_form": "Manual web service, no CLI and no install: open kickstart.tools (free $0, no signup) and run the keyword check, keyword optimizer and the iOS App Launch Checklist (plus its other free store tools).",
+   "pin": "No pin — the hosted service's current version is the run; record the date in the run report.",
+   "fallback": "No substitute service named; the ASO checks it serves fall back to manual store-listing reads, reported as manual.",
+   "gate_status": "n/a — hosted web tool",
+   "audit_class": "ORDERED",
+   "last_run_version": null,
+   "notes": "No install; manual web step. The service's current version is the run.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "AppScreens",
+   "dept": 16,
+   "upstream": "https://appscreens.com",
+   "release_source": {
+    "type": "none",
+    "id": null
+   },
+   "cost": "trial",
+   "run": "opt-in",
+   "run_form": "Manual web service, no CLI and no install: open appscreens.com (free to start, no card) and build the store screenshots — one design adapts across iOS and Android in 80+ languages.",
+   "pin": "No pin — the hosted service's current version is the run; record the date in the run report.",
+   "fallback": "AppLaunchpad is the same-job second tool named in the dept 16 header; manual screenshot capture plus fastlane snapshot covers the surface without either service.",
+   "gate_status": "n/a — hosted web tool",
+   "audit_class": "ORDERED",
+   "last_run_version": null,
+   "notes": "Free to start, no card; manual web step for store screenshots.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "reverse-api-engineer",
+   "dept": 16,
+   "upstream": "https://github.com/kalil0321/reverse-api-engineer",
+   "release_source": {
+    "type": "pypi",
+    "id": "reverse-api-engineer"
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Install `uv tool install reverse-api-engineer` (or pip install) and `npx skills add kalil0321/reverse-api-engineer`; run its traffic-capture flow against the app's API. Needs Playwright/agent-browser for capture — runs on the owner's computer. GATE: unrun — gate-blocked until SkillSpector passes it.",
+   "pin": "Pinned by the uv tool install to the PyPI release current at install time, recorded in last_run_version; the skill half pins to its installed snapshot at gate time.",
+   "fallback": "Gate-blocked: manual traffic reads (browser devtools / proxy) cover the surface as manual findings; the tool's checks are UNVERIFIED until the gate passes.",
+   "gate_status": "unrun",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "Gate-blocked; also needs the owner's computer for traffic capture.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "TLA+ / TLC",
+   "dept": "Tier 3",
+   "upstream": "https://github.com/tlaplus/tlaplus",
+   "release_source": {
+    "type": "github",
+    "id": "tlaplus/tlaplus"
+   },
+   "cost": "free",
+   "run": "default",
+   "run_form": "Tier 3's named engine: run the TLC model checker from the TLA+ toolbox / `java -cp tla2tools.jar tlc2.TLC <spec>` form over the target's state-machine spec. Note the 15 Dec 26 Proof Pilot ran a Python BFS state explorer instead (no Java toolchain on the box) and that substitution is the recorded precedent.",
+   "pin": "Pinned to the tla2tools release used for the run, recorded in last_run_version; the BFS substitute pins to the Python version on the box.",
+   "fallback": "The Python BFS state explorer is the proven fallback (15 Dec 26 Proof Pilot); if neither can run, the Tier 3 proof checks are UNVERIFIED.",
+   "gate_status": "n/a — checker program",
+   "audit_class": "RUNS",
+   "last_run_version": null,
+   "notes": "Tier 3's named engine. The 15 Dec 26 Proof Pilot ran a Python BFS state explorer instead (no Java toolchain on the agent's machine); TLC itself has never run. Runs per flow, with the owner's sign-off on each flow's rules.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "CodeRabbit",
+   "dept": 1,
+   "upstream": null,
+   "release_source": {
+    "type": "none",
+    "id": null
+   },
+   "cost": "paid",
+   "run": "opt-in",
+   "run_form": "Hosted service, no CLI run form: paid code review for private repos — OUT under the free-only rule, never wired in.",
+   "pin": "No pin — paid and out; no version is recorded.",
+   "fallback": "The free Dept 1 engines (Semgrep, Gitleaks, Trivy, osv-scanner) cover the same surface; nothing depends on this tool.",
+   "gate_status": "n/a — paid service, out under the free-only rule",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "Named in the dept-01 header as [PAID — OUT]: paid for private repos; excluded from the runnable list."
+  },
+  {
+   "name": "CodeScene",
+   "dept": 1,
+   "upstream": null,
+   "release_source": {
+    "type": "none",
+    "id": null
+   },
+   "cost": "paid",
+   "run": "opt-in",
+   "run_form": "Hosted service, no CLI run form: paid code-health platform — OUT under the free-only rule, never wired in.",
+   "pin": "No pin — paid and out; no version is recorded.",
+   "fallback": "The free Dept 1 / Dept 12 engines cover the same surface; nothing depends on this tool.",
+   "gate_status": "n/a — paid service, out under the free-only rule",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "Named in the dept-01 header as [PAID — OUT]: paid for private repos; excluded from the runnable list."
+  },
+  {
+   "name": "Claude-Red",
+   "dept": 1,
+   "upstream": null,
+   "release_source": {
+    "type": "none",
+    "id": null
+   },
+   "cost": "free",
+   "run": "owner-call",
+   "run_form": "Run form not captured in the sources — capture the upstream, verify it, and SkillSpector-gate it before any run; own targets only, owner's call.",
+   "pin": "No pin — upstream not yet captured; pin to the installed snapshot when verified and gated.",
+   "fallback": "Gate-blocked or sheet-only: until it is gated and wired in, the checks it serves are covered by a manual read or marked UNVERIFIED.",
+   "gate_status": "unrun — upstream not captured; gate before any run",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "REPOS dept 1: security tool, Tier 2, free; upstream repo not captured in local records (UNVERIFIED)."
+  },
+  {
+   "name": "Pentagi",
+   "dept": 1,
+   "upstream": null,
+   "release_source": {
+    "type": "none",
+    "id": null
+   },
+   "cost": "free",
+   "run": "owner-call",
+   "run_form": "Run form not captured in the sources — capture the upstream, verify it, and SkillSpector-gate it before any run; autonomous tooling, owner's call first.",
+   "pin": "No pin — upstream not yet captured; pin to the installed snapshot when verified and gated.",
+   "fallback": "Gate-blocked or sheet-only: until it is gated and wired in, the checks it serves are covered by a manual read or marked UNVERIFIED.",
+   "gate_status": "unrun — upstream not captured; gate before any run",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "REPOS dept 1: security tool, Tier 2, free; upstream repo not captured in local records (UNVERIFIED)."
+  },
+  {
+   "name": "Open-Kritt",
+   "dept": 1,
+   "upstream": null,
+   "release_source": {
+    "type": "none",
+    "id": null
+   },
+   "cost": "free",
+   "run": "owner-call",
+   "run_form": "Run form not captured in the sources — capture the upstream, verify it, and SkillSpector-gate it before any run; owner's call.",
+   "pin": "No pin — upstream not yet captured; pin to the installed snapshot when verified and gated.",
+   "fallback": "Gate-blocked or sheet-only: until it is gated and wired in, the checks it serves are covered by a manual read or marked UNVERIFIED.",
+   "gate_status": "unrun — upstream not captured; gate before any run",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "REPOS dept 1: security tool, Tier 2, free; upstream repo not captured in local records (UNVERIFIED)."
+  },
+  {
+   "name": "Repolyze",
+   "dept": 1,
+   "upstream": null,
+   "release_source": {
+    "type": "none",
+    "id": null
+   },
+   "cost": "free",
+   "run": "owner-call",
+   "run_form": "Run form not captured in the sources — capture the upstream, verify it, and SkillSpector-gate it before any run; owner's call.",
+   "pin": "No pin — upstream not yet captured; pin to the installed snapshot when verified and gated.",
+   "fallback": "Gate-blocked or sheet-only: until it is gated and wired in, the checks it serves are covered by a manual read or marked UNVERIFIED.",
+   "gate_status": "unrun — upstream not captured; gate before any run",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "REPOS dept 1: security tool, Tier 1, free; upstream repo not captured in local records (UNVERIFIED)."
+  },
+  {
+   "name": "pqaudit",
+   "dept": 1,
+   "upstream": "https://github.com/PQCWorld/pqaudit",
+   "release_source": {
+    "type": "github",
+    "id": "PQCWorld/pqaudit"
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Reference only for now — no verified run form captured; at the first vetted run, confirm the install/run form against the upstream README (PQCWorld/pqaudit), then run it over the target's code and dependency manifests, plus its TLS/SSH endpoint probes against the app's own endpoints only; output is CBOM/SARIF.",
+   "pin": "No pin — reference only until provenance is vetted; pin to a named upstream release at the first approved run and record it in last_run_version.",
+   "fallback": "No substitute engine covers the post-quantum crypto inventory; until pqaudit is vetted and run, the quantum-breakable-crypto surface is UNVERIFIED — ordinary crypto hygiene stays covered by the Dept 1 checks (TLS floor, weak hash/cipher).",
+   "gate_status": "unrun — reference only: brand-new project, tiny adoption (single-digit stars at filing); provenance not yet vetted, so it does not run until vetted per the standing rule",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "Post-quantum crypto audit: finds quantum-breakable RSA/ECC (RSA, ECDSA, Ed25519, ECDH) in code and dependencies, probes live TLS/SSH endpoints, emits CBOM/SARIF. Filed 16 Dec 26 (Part 768) from the aitools directory (github.com/shikharjaiswal-in/aitools). Brand new, tiny adoption — reference only. Free, MIT.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "Cloudflare Turnstile",
+   "dept": 2,
+   "upstream": null,
+   "release_source": {
+    "type": "none",
+    "id": null
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Manual dashboard step, no CLI: create/configure the Turnstile widget in the Cloudflare dashboard and wire its site key into the app's forms; verify a submission passes the server-side check.",
+   "pin": "No pin — the hosted dashboard's current version is the run; record the date.",
+   "fallback": "No substitute widget named: without it, the bot-check adoption check FAILS on its face if the app has public forms and no bot check at all.",
+   "gate_status": "n/a — dashboard step",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "REPOS dept 2: bot check without a puzzle, Cloudflare dashboard, no repo; dept-02 header: no cap on checks, 20 widgets per account [Part 486]."
+  },
+  {
+   "name": "Health Connect / HealthKit",
+   "dept": 2,
+   "upstream": null,
+   "release_source": {
+    "type": "none",
+    "id": null
+   },
+   "cost": "free",
+   "run": "default",
+   "run_form": "Platform APIs, no install and no CLI: the audit reads the app's hub integration (permissions requested, data types read) against the Dept 2 checks — the 'run' is the code read plus the on-device permission state.",
+   "pin": "No pin — the OS platform version on the test device is the run; record it.",
+   "fallback": "No fallback: there is no other sanctioned source for the wearable data; if the app reads a different API, that is the finding.",
+   "gate_status": "n/a — platform APIs",
+   "audit_class": "ORDERED",
+   "last_run_version": null,
+   "notes": "REPOS dept 2: the on-device health hubs (Android Health Connect, iOS HealthKit), platform APIs, no repo. Dept-02 header [Part 101]: wearable data is read only from the on-device hub, never the dead Google Fit API."
+  },
+  {
+   "name": "App Store Connect / StoreKit",
+   "dept": 3,
+   "upstream": null,
+   "release_source": {
+    "type": "none",
+    "id": null
+   },
+   "cost": "free",
+   "run": "default",
+   "run_form": "Manual dashboard steps, no CLI: App Store Connect / StoreKit settings (billing grace period on before the first sale) and the Stripe dashboard; the audit verifies each setting by reading it in the dashboard.",
+   "pin": "No pin — the hosted dashboards' current versions are the run; record the date.",
+   "fallback": "No substitute: these settings exist only in the dashboards; an unverifiable setting is UNVERIFIED with that named.",
+   "gate_status": "n/a — dashboard step",
+   "audit_class": "ORDERED",
+   "last_run_version": null,
+   "notes": "REPOS dept 3: Apple developer dashboard — the billing grace period setting lives here. Dept-03 header: turn the grace period on before the first sale [Part 366]; the department's other half is the Stripe dashboard."
+  },
+  {
+   "name": "expo-glass-effect",
+   "dept": 10,
+   "upstream": "https://github.com/expo/expo",
+   "release_source": {
+    "type": "github",
+    "id": "expo/expo"
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Build library, no review run: add `expo-glass-effect` (58.0.5 at capture) to the app and use GlassView for floating surfaces per the Dept 10 checks.",
+   "pin": "Pinned by the app's own lockfile; 58.0.5 is the version named at capture.",
+   "fallback": "No fallback needed: it executes no check; the design checks it informs are read manually.",
+   "gate_status": "n/a — build library, not a review engine",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "REPOS dept 10 + header [Part 278]: GlassView for floating surfaces, iOS 26+ only, MIT; build material, not a review engine (Android twin: expo-blur + tint + 1px border)."
+  },
+  {
+   "name": "Lucide",
+   "dept": 10,
+   "upstream": "https://github.com/lucide-icons/lucide",
+   "release_source": {
+    "type": "github",
+    "id": "lucide-icons/lucide"
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Library, no CLI run: install the platform package (`lucide-react`, `lucide-react-native`, …) and draw every icon from it per the Dept 10 icon checks.",
+   "pin": "Pinned by the app's own lockfile like any dependency.",
+   "fallback": "No fallback needed: it executes no check; a different single icon set named in the target's design system covers the same checks.",
+   "gate_status": "n/a — icon library",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "REPOS dept 10 + header: 2,000+ SVG icons, packages for React/Vue/React Native, free, ISC."
+  },
+  {
+   "name": "Diagram Design",
+   "dept": 10,
+   "upstream": "https://github.com/cathrynlavery/diagram-design",
+   "release_source": {
+    "type": "github",
+    "id": "cathrynlavery/diagram-design"
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Install `npx skills add cathrynlavery/diagram-design`; run the skill to produce/review diagrams in the target's palette. GATE unrun.",
+   "pin": "Pinned to the installed upstream snapshot at gate time; updates re-pass the gate.",
+   "fallback": "Gate-blocked or sheet-only: until it is gated and wired in, the checks it serves are covered by a manual read or marked UNVERIFIED.",
+   "gate_status": "unrun — SkillSpector gate before wiring in",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "REPOS dept 10 + header [Part 477]: editorial diagram skill, one self-contained HTML + SVG per diagram, no shadows, no Mermaid slop; onboards to your palette and fonts; free, MIT."
+  },
+  {
+   "name": "Awesome Claude Design",
+   "dept": 10,
+   "upstream": null,
+   "release_source": {
+    "type": "none",
+    "id": null
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "No run form: it is a curated directory — browse it to pick design skills, each of which is then captured, gated and filed on its own row.",
+   "pin": "No pin — a directory; the picks it leads to carry their own pins.",
+   "fallback": "No fallback needed: it executes nothing; the design skills it lists are filed individually.",
+   "gate_status": "unrun — upstream not captured; a directory, not a runnable tool",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "REPOS dept 10 + header [Part 473]: curated directory of design skills worth installing; start here, mix and match. Upstream repo not captured in local records (UNVERIFIED)."
+  },
+  {
+   "name": "Agent Skills",
+   "dept": 11,
+   "upstream": "https://github.com/addyosmani/agent-skills",
+   "release_source": {
+    "type": "github",
+    "id": "addyosmani/agent-skills"
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Install `npx skills add addyosmani/agent-skills`; read its README and pick the relevant skill per job. GATE unrun.",
+   "pin": "Pinned to the installed upstream snapshot at gate time; updates re-pass the gate.",
+   "fallback": "Gate-blocked or sheet-only: until it is gated and wired in, the checks it serves are covered by a manual read or marked UNVERIFIED.",
+   "gate_status": "unrun — SkillSpector gate before wiring in",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "REPOS dept 11 + headers (depts 9, 11): addyosmani/agent-skills — 24 production-grade skills (layout, spacing, visual hierarchy, component structure) [Parts 473, 566]. GATE unrun. Distinct from Interface Skills (jakubkrehel)."
+  },
+  {
+   "name": "Magic MCP",
+   "dept": 11,
+   "upstream": "https://github.com/21st-dev/magic-mcp",
+   "release_source": {
+    "type": "github",
+    "id": "21st-dev/magic-mcp"
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Install per upstream (21st-dev/magic-mcp MCP server into the agent's MCP config); generate components in web React targets only. GATE unrun.",
+   "pin": "Pinned to the installed upstream snapshot at gate time; updates re-pass the gate.",
+   "fallback": "Gate-blocked or sheet-only: until it is gated and wired in, the checks it serves are covered by a manual read or marked UNVERIFIED.",
+   "gate_status": "unrun — SkillSpector gate before wiring in",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "REPOS dept 11 + header [Part 473]: React/Next.js component generator, pixel-perfect UI; web React only, not React Native/Expo — the bar transfers, the code does not."
+  },
+  {
+   "name": "Mobbin",
+   "dept": 11,
+   "upstream": "https://mobbin.com",
+   "release_source": {
+    "type": "website",
+    "id": null
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Manual web step, no install: browse mobbin.com for the reference screenshots the design checks call for.",
+   "pin": "No pin — the hosted site's current version is the run; record the date.",
+   "fallback": "The target's own screens plus the Design Checklist cover the surface; reference browsing is an aid, never a verdict.",
+   "gate_status": "n/a — hosted website",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "REPOS dept 11 + header [Parts 450, 452]: browse real app screenshots for design reference; no repo, website mobbin.com."
+  },
+  {
+   "name": "Graphify",
+   "dept": 11,
+   "upstream": null,
+   "release_source": {
+    "type": "none",
+    "id": null
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Run form not captured in the sources — capture the upstream, verify it, and SkillSpector-gate it before any run.",
+   "pin": "No pin — upstream not yet captured; pin to the installed snapshot when verified and gated.",
+   "fallback": "Gate-blocked or sheet-only: until it is gated and wired in, the checks it serves are covered by a manual read or marked UNVERIFIED.",
+   "gate_status": "unrun — upstream not captured; gate before any run",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "REPOS dept 11 + header [Part 477]: maps the whole project for Claude to query; upstream repo not captured in local records (row number not in the log — verify against the master sheet before filing a second row)."
+  },
+  {
+   "name": "REA",
+   "dept": 11,
+   "upstream": null,
+   "release_source": {
+    "type": "none",
+    "id": null
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Run form not captured in the sources — capture the upstream, verify it, and SkillSpector-gate it before any run. Research only: learn from its findings, never copy the reversed material.",
+   "pin": "No pin — upstream not yet captured; pin to the installed snapshot when verified and gated.",
+   "fallback": "No substitute: without it, feature-teardown questions are answered by manual inspection, reported as manual.",
+   "gate_status": "unrun — upstream not captured; gate before any run",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "REPOS dept 11 + header [Part 477]: reverse-engineer how any app's feature is built, down to the binary; analysis runs locally, findings carry evidence; free, MIT. Learn from, never copy. Upstream not captured in local records."
+  },
+  {
+   "name": "Scrapling",
+   "dept": 11,
+   "upstream": "https://github.com/D4Vinci/Scrapling",
+   "release_source": {
+    "type": "github",
+    "id": "D4Vinci/Scrapling"
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Install per upstream (D4Vinci/Scrapling, pip package + MCP/skill forms); run research fetches only. GATE unrun. Never bulk-scrape content into a database.",
+   "pin": "Pinned at install to the PyPI release current at install time, recorded in last_run_version; the skill half pins to its snapshot at gate time.",
+   "fallback": "Manual web reads cover the research surface; scraping is an aid, never a check verdict.",
+   "gate_status": "unrun — SkillSpector gate before wiring in",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "REPOS dept 11 + header [Part 477]: Python web scraping framework with MCP server + agent skill; free, BSD-3. Research tool only — never bulk-scrape content into the database."
+  },
+  {
+   "name": "/last30days",
+   "dept": 11,
+   "upstream": null,
+   "release_source": {
+    "type": "none",
+    "id": null
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Run form not captured in the sources — capture the upstream, verify it, and SkillSpector-gate it before any run.",
+   "pin": "No pin — upstream not yet captured; pin to the installed snapshot when verified and gated.",
+   "fallback": "Manual reading of the same sources covers the surface as manual research.",
+   "gate_status": "unrun — upstream not captured; gate before any run",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "REPOS dept 11 + header [Part 477]: what Reddit, X and YouTube said this month; already on the AI Tools sheet, row 107. Upstream not captured in local records (UNVERIFIED)."
+  },
+  {
+   "name": "ast-grep",
+   "dept": 12,
+   "upstream": "https://github.com/ast-grep/ast-grep",
+   "release_source": {
+    "type": "github",
+    "id": "ast-grep/ast-grep"
+   },
+   "cost": "free",
+   "run": "default",
+   "run_form": "Install `brew install ast-grep` (or the release binary / `npm install -g @ast-grep/cli`); run `ast-grep run -p '<pattern>' <path>` or `ast-grep scan` with the target's rules.",
+   "pin": "Pinned at install to the release current at install time, recorded in last_run_version.",
+   "fallback": "Semgrep covers the pattern-search half by another route; without either, the structural-search checks are UNVERIFIED.",
+   "gate_status": "n/a — binary, provenance-vetted",
+   "audit_class": "ORDERED",
+   "last_run_version": null,
+   "notes": "REPOS dept 12: structural code search, Tier 1, free. (Named in REPOS; absent from the manifest until this Stage E reconciliation, 16 Dec 26.)"
+  },
+  {
+   "name": "Greptile",
+   "dept": 12,
+   "upstream": "https://github.com/Greptile",
+   "release_source": {
+    "type": "website",
+    "id": null
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Hosted review service form: connect per Greptile's own setup (org page github.com/Greptile) — exact run form not captured in the sources; verify at first use.",
+   "pin": "No pin — hosted service; record the run date and plan tier.",
+   "fallback": "Manual code review plus the free local engines cover the surface; Greptile's checks are UNVERIFIED until its run form is verified.",
+   "gate_status": "unrun — service form unverified in the sources",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "REPOS dept 12 + header: code review engine, Tier 2, free; already on the AI Tools sheet, row 552. Upstream is the Greptile org page, not a single repo."
+  },
+  {
+   "name": "Elephant-Goldfish",
+   "dept": 12,
+   "upstream": null,
+   "release_source": {
+    "type": "none",
+    "id": null
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Run form not captured in the sources — capture the upstream, verify it, and SkillSpector-gate it before any run.",
+   "pin": "No pin — upstream not yet captured; pin to the installed snapshot when verified and gated.",
+   "fallback": "Gate-blocked or sheet-only: until it is gated and wired in, the checks it serves are covered by a manual read or marked UNVERIFIED.",
+   "gate_status": "unrun — upstream not captured; gate before any run",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "REPOS dept 12 + header: fresh-eyes review engine; already on the AI Tools sheet, row 594. Upstream repo not captured in local records (UNVERIFIED)."
+  },
+  {
+   "name": "Trail-Code",
+   "dept": 12,
+   "upstream": null,
+   "release_source": {
+    "type": "none",
+    "id": null
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Run form not captured in the sources — capture the upstream, verify it, and SkillSpector-gate it before any run.",
+   "pin": "No pin — upstream not yet captured; pin to the installed snapshot when verified and gated.",
+   "fallback": "Gate-blocked or sheet-only: until it is gated and wired in, the checks it serves are covered by a manual read or marked UNVERIFIED.",
+   "gate_status": "unrun — upstream not captured; gate before any run",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "REPOS dept 12 + header: code review engine; already on the AI Tools sheet, row 539. Upstream repo not captured in local records (UNVERIFIED)."
+  },
+  {
+   "name": "untangle-codebase",
+   "dept": 12,
+   "upstream": null,
+   "release_source": {
+    "type": "none",
+    "id": null
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Run form not captured in the sources — capture the upstream, verify it, and SkillSpector-gate it before any run.",
+   "pin": "No pin — upstream not yet captured; pin to the installed snapshot when verified and gated.",
+   "fallback": "Gate-blocked or sheet-only: until it is gated and wired in, the checks it serves are covered by a manual read or marked UNVERIFIED.",
+   "gate_status": "unrun — upstream not captured; gate before any run",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "REPOS dept 12 + header: code review engine; already on the AI Tools sheet, row 642. Upstream repo not captured in local records (UNVERIFIED)."
+  },
+  {
+   "name": "Codex",
+   "dept": 12,
+   "upstream": "https://github.com/openai/codex",
+   "release_source": {
+    "type": "github",
+    "id": "openai/codex"
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Install the Muse per upstream (openai/codex); hand it scoped build/review tasks in the target repo under the same rules as any builder (CLAUDE.md / AGENTS.md read first).",
+   "pin": "Pinned at install to the release current at install time, recorded in last_run_version.",
+   "fallback": "No fallback needed: it executes no check; the audit proceeds with whichever builder the owner uses.",
+   "gate_status": "n/a — builder agent, not a scanner",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "REPOS dept 12 + header [Part 440]: OpenAI Codex — works with free ChatGPT. A builder/reviewer agent the run can hand work to, not a Polisher scanner. Distinct from OpenAI Codex Security (Dept 1)."
+  },
+  {
+   "name": "Claude Code",
+   "dept": 12,
+   "upstream": null,
+   "release_source": {
+    "type": "none",
+    "id": null
+   },
+   "cost": "paid",
+   "run": "opt-in",
+   "run_form": "No engine run form: a paid-plan builder host, out as a runnable engine under the free-only rule. Skills that need Claude Code say so on their own rows.",
+   "pin": "No pin — paid and out as an engine; the host version is whatever the owner runs.",
+   "fallback": "No fallback needed: it executes no check by itself.",
+   "gate_status": "n/a — paid plan, out as a runnable engine under the free-only rule",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "REPOS paid-and-out + dept-12 header [Part 440]: Claude Code's Code tab needs a paid plan — [PAID — OUT]. It is also the host many skills run inside; as an engine entry it is filed for completeness of the name reconciliation."
+  },
+  {
+   "name": "Vanta",
+   "dept": 13,
+   "upstream": null,
+   "release_source": {
+    "type": "none",
+    "id": null
+   },
+   "cost": "paid",
+   "run": "opt-in",
+   "run_form": "Hosted paid platform, no run form filed: OUT under the free-only rule, never wired in.",
+   "pin": "No pin — paid and out.",
+   "fallback": "The Dept 13 checks themselves are the fallback: they confirm the required pieces are present, manually, for free.",
+   "gate_status": "n/a — paid platform, out under the free-only rule",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "ENGINES dept 13 + REPOS paid-and-out: paid compliance platform — OUT (paid, free-only rule)."
+  },
+  {
+   "name": "Termly",
+   "dept": 13,
+   "upstream": null,
+   "release_source": {
+    "type": "none",
+    "id": null
+   },
+   "cost": "paid",
+   "run": "opt-in",
+   "run_form": "Hosted paid service, no run form filed: OUT under the free-only rule, never wired in.",
+   "pin": "No pin — paid and out.",
+   "fallback": "The Dept 13 checks plus the owner's own legal drafting cover the surface; a generated doc is never a legal verdict.",
+   "gate_status": "n/a — paid service, out under the free-only rule",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "ENGINES dept 13 + REPOS paid-and-out: paid legal-doc generator — OUT (paid, free-only rule)."
+  },
+  {
+   "name": "Iubenda",
+   "dept": 13,
+   "upstream": null,
+   "release_source": {
+    "type": "none",
+    "id": null
+   },
+   "cost": "paid",
+   "run": "opt-in",
+   "run_form": "Hosted paid service, no run form filed: OUT under the free-only rule, never wired in.",
+   "pin": "No pin — paid and out.",
+   "fallback": "The Dept 13 checks plus the owner's own legal drafting cover the surface; a generated doc is never a legal verdict.",
+   "gate_status": "n/a — paid service, out under the free-only rule",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "ENGINES dept 13 + REPOS paid-and-out: paid legal-doc generator — OUT (paid, free-only rule)."
+  },
+  {
+   "name": "WillAppleRejectMyApp",
+   "dept": 14,
+   "upstream": "https://willapplerejectmyapp.com",
+   "release_source": {
+    "type": "website",
+    "id": null
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Manual web step, no install: open willapplerejectmyapp.com, run the free summary for the target, record the risks it names.",
+   "pin": "No pin — the hosted service's current version is the run; record the date.",
+   "fallback": "The Dept 14 checks read manually cover the surface; the summary is an aid, never a verdict.",
+   "gate_status": "n/a — hosted web tool, free tier only",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "REPOS dept 14 + header [Part 493]: a free first summary of likely App Store rejection risks; used at its free tier only."
+  },
+  {
+   "name": "app-store-compliance",
+   "dept": 14,
+   "upstream": "https://github.com/mjmirza/app-store-compliance",
+   "release_source": {
+    "type": "github",
+    "id": "mjmirza/app-store-compliance"
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Read/clone per upstream (mjmirza/app-store-compliance) and run its compliance checklist against the target's store presence; it is a checklist repo, not a scanner.",
+   "pin": "Pinned to the cloned upstream commit at read time; record it in last_run_version at first run.",
+   "fallback": "The Dept 14 checks themselves cover the surface; this repo is a cross-check, and its unfinished comparison is the recorded caveat.",
+   "gate_status": "unrun — comparison against this checklist unfinished in the sources",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "REPOS dept 14 + ENGINES dept 14 note: mjmirza/app-store-compliance, App Store compliance checklist repo, Tier 1, free (sheet row 122; comparison unfinished)."
+  },
+  {
+   "name": "SF Symbols",
+   "dept": 14,
+   "upstream": null,
+   "release_source": {
+    "type": "none",
+    "id": null
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Library, no CLI run: install the SF Symbols app / use the symbols bundled with Xcode, and draw native icons from it per the Dept 14 checks.",
+   "pin": "Pinned to the Xcode / SF Symbols app version on the build machine; record it in the run report.",
+   "fallback": "No fallback needed: it executes no check; Lucide covers cross-platform icon needs.",
+   "gate_status": "n/a — Apple library",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "REPOS dept 14 + header [Parts 430, 452]: Apple's icon library, so icons match native iOS aesthetics; no repo, ships with Xcode / the SF Symbols app."
+  },
+  {
+   "name": "Launchpad",
+   "dept": 14,
+   "upstream": null,
+   "release_source": {
+    "type": "none",
+    "id": null
+   },
+   "cost": "paid",
+   "run": "opt-in",
+   "run_form": "No run form filed: paid after the first build — blocked under the free-only rule, never wired in unasked.",
+   "pin": "No pin — paid and blocked.",
+   "fallback": "fastlane covers the build/screenshot/release surface for free.",
+   "gate_status": "n/a — paid after the first build; blocked under the free-only rule",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "Dept-14 header [Part 541] + ENGINES dept 14: BLOCKED, paid after the first build ($49 once, $129 after the first 1,000 buyers; first build free)."
+  },
+  {
+   "name": "PostHog",
+   "dept": 15,
+   "upstream": "https://github.com/PostHog/posthog",
+   "release_source": {
+    "type": "github",
+    "id": "PostHog/posthog"
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Adoption, not a scan: add the PostHog SDK for the app's platform, initialise with the project key, and verify events/funnel/replays land in the PostHog dashboard.",
+   "pin": "SDK pinned by the app's own lockfile; the hosted service's current version is the receiving end — record the verification date.",
+   "fallback": "No substitute named: if analytics is absent, the adoption checks FAIL on their face (that absence is the finding).",
+   "gate_status": "n/a — hosted analytics service / SDK adoption",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "REPOS dept 15 + header [Parts 334, 353]: analytics, onboarding funnel, session replays, feature flags; free tier 1,000,000 events/month; startup plan credits banked before growth hits the limit."
+  },
+  {
+   "name": "Hermes profiler",
+   "dept": 15,
+   "upstream": "https://github.com/facebook/hermes",
+   "release_source": {
+    "type": "github",
+    "id": "facebook/hermes"
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "No standalone run: enable the Hermes profiler in a dev build on a connected phone (per the Hermes upstream), capture a profile while exercising the slow screen, and read where the time goes.",
+   "pin": "Pinned to the Hermes version bundled with the app's React Native release.",
+   "fallback": "Flashlight / Reassure cover the on-device performance half; without a phone, the profiler checks are UNVERIFIED with the device blocker named.",
+   "gate_status": "n/a — engine profiler, needs a phone",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "REPOS dept 15 + header: the JS engine inside the app; its profiler reads where time goes on the phone; needs a phone, not a standalone tool; free, MIT."
+  },
+  {
+   "name": "OpenTelemetry",
+   "dept": 15,
+   "upstream": "https://github.com/open-telemetry/opentelemetry-js",
+   "release_source": {
+    "type": "github",
+    "id": "open-telemetry/opentelemetry-js"
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Adoption, not a scan: add the OpenTelemetry SDK for the app's platform, instrument the entry points, and verify traces land in the collector/dashboard the target uses.",
+   "pin": "SDK pinned by the app's own lockfile like any dependency.",
+   "fallback": "Plain structured logs plus Sentry cover part of the surface; the trace checks specifically are UNVERIFIED if no tracing is wired in.",
+   "gate_status": "n/a — observability standard / SDK adoption",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "REPOS depts 12 + 15 + header [Part 461]: free open-source standard (CNCF) for logging what the app is doing and where it breaks; AI agents read the traces well. Filed once, under Dept 15 (its Part 461 home)."
+  },
+  {
+   "name": "Superwall",
+   "dept": 16,
+   "upstream": "https://github.com/superwall-me/Superwall-iOS",
+   "release_source": {
+    "type": "github",
+    "id": "superwall-me/Superwall-iOS"
+   },
+   "cost": "trial",
+   "run": "opt-in",
+   "run_form": "SDK service: add the Superwall SDK per upstream and configure the paywall experiments in its dashboard. Verify the free-tier terms before wiring in — the sources flag this as unconfirmed.",
+   "pin": "SDK pinned by the app's own lockfile; dashboard terms recorded at verification.",
+   "fallback": "Manual paywall variants (the app's own paywall behind a feature flag) cover the A/B surface; without verification of its free tier, Superwall stays unwired.",
+   "gate_status": "n/a — SDK service; free-tier status unverified in the sources",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "REPOS dept 16 + header [Parts 419, 503]: A/B test paywalls (pricing and offer); free trial on the site, free-tier status unconfirmed — verify before wiring in."
+  },
+  {
+   "name": "skills.sh",
+   "dept": 16,
+   "upstream": "https://skills.sh",
+   "release_source": {
+    "type": "website",
+    "id": null
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Manual web step, no install of its own: browse skills.sh, pick a skill; the picked skill is then captured, SkillSpector-gated and filed on its own row before it runs.",
+   "pin": "No pin — a marketplace; the skills picked from it carry their own pins.",
+   "fallback": "No fallback needed: it executes nothing itself.",
+   "gate_status": "n/a — marketplace website",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "REPOS dept 16 + header [Part 436]: marketplace for the 5 Claude ad skills (Product Photoshoot, Marketplace Cards, Ad Creative, Paid Ads, UGC Ad Scripts)."
+  },
+  {
+   "name": "Sensor Tower",
+   "dept": 16,
+   "upstream": "https://sensortower.com",
+   "release_source": {
+    "type": "website",
+    "id": null
+   },
+   "cost": "trial",
+   "run": "opt-in",
+   "run_form": "Manual web step: open sensortower.com and read the niche/competitor revenue signals the launch checks call for. Verify its pricing/free tier before relying on it.",
+   "pin": "No pin — the hosted service's current version is the run; record the date.",
+   "fallback": "Manual store-listing and competitor reads cover the surface as manual research.",
+   "gate_status": "n/a — hosted service; pricing unverified in the sources",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "REPOS dept 16 + header [Parts 419, 426]: validate a niche — competitors making money means the market is proven. VERIFY pricing/free tier before wiring in (Part 419 flags)."
+  },
+  {
+   "name": "Trybe",
+   "dept": 16,
+   "upstream": null,
+   "release_source": {
+    "type": "none",
+    "id": null
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Manual web step, no install: set up the campaign on the Trybe website; creators come to the campaign, payment is commission on performance only.",
+   "pin": "No pin — the hosted service's current version is the run; record the date.",
+   "fallback": "Insert Affiliate is the same-job alternative named in the same header; direct creator outreach covers the surface manually.",
+   "gate_status": "n/a — hosted marketplace",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "REPOS dept 16 + header [Part 442]: commission-only creator marketplace, free to set up; creators come to you, you pay only if their ads perform."
+  },
+  {
+   "name": "Insert Affiliate",
+   "dept": 16,
+   "upstream": null,
+   "release_source": {
+    "type": "none",
+    "id": null
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Manual web step, no install: set up the program on the Insert Affiliate website and issue creator links.",
+   "pin": "No pin — the hosted service's current version is the run; record the date.",
+   "fallback": "Trybe is the same-job alternative named in the same header; a hand-run affiliate spreadsheet covers the surface manually.",
+   "gate_status": "n/a — hosted service",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "REPOS dept 16 + header [Part 376]: commission-only creator pay — creators get a custom link, you pay only when viewers turn into paid dollars."
+  },
+  {
+   "name": "Business Discovery",
+   "dept": 16,
+   "upstream": null,
+   "release_source": {
+    "type": "none",
+    "id": null
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "API route, no install: query the Instagram API per the Part 424 procedure and rank a creator's recent reels against their normal view counts.",
+   "pin": "No pin — the API's current version is the run; record the date.",
+   "fallback": "Manual profile reads cover the surface, slower; the spotting rule (4-5x normal views inside a day or two) is the check, not the tool.",
+   "gate_status": "n/a — API route, no repo",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "REPOS dept 16 + header [Part 424]: free Instagram API route for spotting outlier reels (four or five times a creator's normal views, inside a day or two)."
+  },
+  {
+   "name": "AppLaunchpad",
+   "dept": 16,
+   "upstream": null,
+   "release_source": {
+    "type": "none",
+    "id": null
+   },
+   "cost": "trial",
+   "run": "opt-in",
+   "run_form": "Manual web step, no install: open AppLaunchpad and build the store screenshots from its templates (free to start).",
+   "pin": "No pin — the hosted service's current version is the run; record the date.",
+   "fallback": "AppScreens is the same-job first tool; manual capture plus fastlane snapshot covers the surface without either.",
+   "gate_status": "n/a — hosted web tool",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "Dept-16 header [Part 503]: 1000+ pre-built screenshot templates, screenshots 10x faster; free to start; overlaps AppScreens — same job, second tool."
+  },
+  {
+   "name": "Astro",
+   "dept": 16,
+   "upstream": null,
+   "release_source": {
+    "type": "none",
+    "id": null
+   },
+   "cost": "paid",
+   "run": "opt-in",
+   "run_form": "No run form filed: paid annual subscription — OUT under the free-only rule, never wired in.",
+   "pin": "No pin — paid and out.",
+   "fallback": "Kickstart's free keyword tools cover the surface for free.",
+   "gate_status": "n/a — paid annual subscription, out under the free-only rule",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "Dept-16 header [Part 503]: ASO keyword research — [PAID — OUT], fixed annual subscription."
+  },
+  {
+   "name": "RocketSim",
+   "dept": 16,
+   "upstream": null,
+   "release_source": {
+    "type": "none",
+    "id": null
+   },
+   "cost": "paid",
+   "run": "opt-in",
+   "run_form": "No run form filed: paid — OUT under the free-only rule, never wired in.",
+   "pin": "No pin — paid and out.",
+   "fallback": "The stock Simulator plus fastlane snapshot covers the screenshot half for free.",
+   "gate_status": "n/a — paid app, out under the free-only rule",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "Dept-16 header [Part 503]: 30+ tools for the Xcode Simulator incl. agentic coding, Simulator screenshots/videos, network monitoring, real-device testing — [PAID — OUT], $9.99/mo or $69.99/yr."
+  },
+  {
+   "name": "ASO.dev",
+   "dept": 16,
+   "upstream": null,
+   "release_source": {
+    "type": "none",
+    "id": null
+   },
+   "cost": "paid",
+   "run": "opt-in",
+   "run_form": "No run form filed: paid — OUT under the free-only rule, never wired in.",
+   "pin": "No pin — paid and out.",
+   "fallback": "Kickstart's free ASO tools cover the keyword half for free.",
+   "gate_status": "n/a — paid subscription, out under the free-only rule",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "Dept-16 header [Part 503]: unlimited ASO — keywords, competitors, rankings every 4 hours, 60 countries — [PAID — OUT], $15/mo billed yearly."
+  },
+  {
+   "name": "Volume library",
+   "dept": 16,
+   "upstream": null,
+   "release_source": {
+    "type": "none",
+    "id": null
+   },
+   "cost": "paid",
+   "run": "opt-in",
+   "run_form": "No run form filed: paid library with an unverified URL — OUT under the free-only rule, never wired in.",
+   "pin": "No pin — paid and out.",
+   "fallback": "Free format research (the Business Discovery route) covers the surface.",
+   "gate_status": "n/a — paid library, out under the free-only rule; URL unverified",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "REPOS paid-and-out + dept-16 header [Parts 418, 438]: paid library of viral formats; URL unverified, access behind \"comment MCP\"/\"comment library\" — [PAID — OUT]."
+  },
+  {
+   "name": "Claude SEO",
+   "dept": 16,
+   "upstream": "https://github.com/AgriciDaniel/claude-seo",
+   "release_source": {
+    "type": "github",
+    "id": "AgriciDaniel/claude-seo"
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Skill toolkit for Claude Code: install the skills from AgriciDaniel/claude-seo into the agent's skills folder (per the upstream README) and run its audit flow against the product's live site — technical SEO, content quality, structured data and AI-search readiness. SkillSpector gate first.",
+   "pin": "Pinned to the installed upstream snapshot at gate time; updates re-pass the gate.",
+   "fallback": "Lighthouse's SEO category plus a manual read of titles, meta and structured data cover the basics; the dedicated audit's depth is UNVERIFIED until Claude SEO is gated and run.",
+   "gate_status": "SkillSpector gate required before live use — not yet gated (filed 16 Dec 26, Part 768)",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "Dedicated site SEO audit toolkit (technical SEO, content quality, structured data, AI-search readiness) — the manifest's web tools (Lighthouse, modern-web-guidance) only touch SEO in passing. Free, MIT. Filed 16 Dec 26 (Part 768) from the aitools directory (github.com/shikharjaiswal-in/aitools).",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  },
+  {
+   "name": "UI Journey Review",
+   "dept": 9,
+   "upstream": "https://github.com/BIAsia/ui-journey-review",
+   "release_source": {
+    "type": "github",
+    "id": "BIAsia/ui-journey-review"
+   },
+   "cost": "free",
+   "run": "opt-in",
+   "run_form": "Agent skill: install by repo commit — clone github.com/BIAsia/ui-journey-review at a named commit into the agent's skills folder (never a floating `npx` latest); after the agent builds or changes a flow, run it and the agent presents what it built as one interactive pan-and-zoom user-flow canvas (the skill's site: ui-journey.bymona.dev): real Light/Dark screenshot pairs per screen, the actions, decisions, branches, errors and retries on the path, plus an evidence index separating observed / verified-in-code / assumed. Zero dependencies, zero remote requests, Python 3.10+. SkillSpector gate first.",
+   "pin": "Pinned to the installed repo commit; a commit bump re-passes the SkillSpector gate before it runs.",
+   "fallback": "Loose screenshots plus the run's own flow notes cover the surface; the flow-level canvas and its evidence index are UNVERIFIED until UI Journey Review is gated and run.",
+   "gate_status": "SkillSpector gate required before live use — not yet gated (filed 18 Dec 26)",
+   "audit_class": "DORMANT",
+   "last_run_version": null,
+   "notes": "Agent skill that makes a coding agent present what it built as one interactive pan-and-zoom user-flow canvas: real Light/Dark screenshot pairs per screen, actions, decisions, branches, errors and retries, plus an evidence index separating observed / verified-in-code / assumed. Gives Dept 9 reviews flow-level evidence instead of loose screenshots. Free, MIT, ~103 stars at filing, published Dec 2026. Zero dependencies, zero remote requests, Python 3.10+. Filed 18 Dec 26 on the owner's go.",
+   "speed": {
+    "cold_setup": null,
+    "warm_scan_per_100_files": null,
+    "basis": null
+   }
+  }
+ ]
+}
