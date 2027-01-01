@@ -4,9 +4,13 @@ You were asked to audit an app or website (the **target**). Follow these steps i
 
 **The one rule: every check ends with a verdict or a stated reason.** `scripts/ledger.py` holds the list. You do not keep count in your head.
 
-"Run everything" means every applicable check and every installed tool, all the way to the end, without stopping to ask in between. It does not mean installing things or applying fixes.
+"Run everything" means every applicable check and every installed tool, all the way to the end, without stopping to ask. It is also the owner's yes to installing the free tools (Step 2). It is never a yes to fixes, paid tools, or sending code to another service.
 
 If no target is named, ask which project to audit. If you cannot run scripts, say so before starting: completion cannot be enforced, and the report must say that.
+
+## Step 0 — Use the latest rules
+
+If `<polisher>` is a git clone with no local changes, run `git -C <polisher> pull --ff-only` and re-read this file. If that fails, carry on and say the rules may be old.
 
 ## Step 1 — Detect the stack and open the ledger
 
@@ -25,16 +29,22 @@ Also note:
 
 **Get the app running.** Visual, speed and accessibility checks need it. Use its public address if it has one (look in the README, the config, and the repo name). Otherwise build and serve it locally, in a scratch copy if installing its dependencies would change the project. Then record it: `ledger.py app <target> --url <address>`. Only after a real attempt fails: `ledger.py app <target> --failed "what you tried and the error"`. A check that can be judged by reading code is never waiting for a URL.
 
-## Step 2 — Tell the owner the plan, ask once, then go
+## Step 2 — Tell the owner the plan, install, go
 
 In plain words, short:
 
 1. **What will run:** departments and number of checks. What is skipped and why.
 2. **What cannot run yet:** from `plan`, every missing tool with its install line and what it proves. Also anything needing a live URL, a device, a dashboard login, or a decision.
-3. **One question:** "Install these free tools now, or run without them?"
-4. **Cost:** the number of batches. A full run is long and uses a lot. No full run has been timed, so say that, and give a real projection after the first few batches with `ledger.py status`.
+3. **Cost:** the number of batches. A full run is long and uses a lot. No full run has been timed, so say that, and give a real projection after the first few batches with `ledger.py status`.
 
-This is the only planned question. If the owner already answered it, or said not to ask, or cannot answer (an unattended run), install nothing and start. Never install without a yes. After a yes, install, run `run_engines.py` again, and continue.
+**Installing.** If the owner said "run everything" (or similar), do not ask: install the missing free tools that `plan` lists, then run `run_engines.py` again, with the install folder on `PATH`, and continue. Otherwise ask once, and install nothing without a yes.
+
+Automatic installs have limits:
+- Only command-line tools marked `default` in `TOOLS-MANIFEST.json`, from the upstream named there.
+- Into a temporary folder or virtual environment outside the project. No `sudo`, and no change to the project's files or dependencies.
+- Never agent skills, plugins, `opt-in` or `owner-call` tools, paid tools, or anything needing a login.
+
+A tool that will not install under these limits stays not run, with the reason. Do not stop for it.
 
 ## Step 3 — Judge, one batch at a time
 

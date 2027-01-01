@@ -7,4 +7,4 @@ description: Run The Polisher — a 1000+ check pre-launch audit of an app or we
 
 Follow [RUN.md](RUN.md) in this folder, exactly and in order. The target is the user's project, not this folder (unless they ask to audit The Polisher itself).
 
-The short version: open the ledger, run the engines, tell the user the plan and ask once about installs, judge every check in batches, then build the summary and the report pair. Do not skip the ledger, do not load the templates early, and do not auto-fix anything.
+The short version: open the ledger, run the engines, tell the user the plan, install the free tools (asking first only if they did not say "run everything"), judge every check in batches, then build the summary and the report pair. Do not skip the ledger, do not load the templates early, and do not auto-fix anything.

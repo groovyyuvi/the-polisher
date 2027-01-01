@@ -155,7 +155,7 @@ Using another agent? Clone the repo anywhere and say: *"Follow RUN.md in that fo
 **What happens**
 
 1. It detects your stack and tells you the plan: what will be checked, what is skipped and why, and what is not installed.
-2. It asks once whether to install the free tools.
+2. "Run everything" installs the free tools into a temporary folder without asking. Otherwise it asks once.
 3. It judges the checks in batches of up to 40, saving as it goes. If it stops, say "continue".
 4. It gives you what it caught, what it could not check and why, what would unlock that, and the report pair.
 
@@ -164,7 +164,7 @@ Using another agent? Clone the repo anywhere and say: *"Follow RUN.md in that fo
 | Level | You provide | What it can catch |
 |---|---|---|
 | Code only | The project folder | What is visible in files: exposed keys, missing rules, missing policies, dead ends, design drift |
-| Free tools | A yes to installing | Known-vulnerable dependencies, secrets in git history, risky code patterns |
+| Free tools | "Run everything", or a yes | Known-vulnerable dependencies, secrets in git history, risky code patterns |
 | Running app | A URL | Live headers and exposed paths, page speed, accessibility, layout on screen sizes |
 | Devices and dashboards | A phone or simulator, your store and hosting logins | Store settings, real behaviour, email delivery, backups |
 
