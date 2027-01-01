@@ -466,6 +466,11 @@ def cmd_summary(args):
                  len(having("na")), len(having("suggestion")), len(todo)),
               "Of the fails, %d are behaviour findings (code-read, not live-tested)." % behaviour, ""]
 
+    judged = len(having("pass")) + len(fails) + len(having("suggestion"))
+    blocked = len(having("unverified"))
+    if blocked > judged:
+        lines[-1:] = ["**WEAK RUN: more checks were left unverified (%d) than judged (%d). "
+                      "Do not treat this as a finished audit.**" % (blocked, judged), ""]
     status = engine_status(args.target)
     ran = sorted(k for k, v in (status or {}).items() if v == "ran")
     lines += ["Tools that ran: %s" % (", ".join(ran) or "none (this is a static audit)"), ""]
