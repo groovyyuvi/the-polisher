@@ -152,13 +152,22 @@ git clone https://github.com/groovyyuvi/the-polisher ~/.claude/skills/polisher
 
 Using another agent? Clone the repo anywhere and say: *"Follow RUN.md in that folder and audit this project."*
 
-**Or run it as one command,** with no prompting in between (needs the Claude Code command line):
+**Or run it as one command,** with no prompting in between:
 
 ```bash
 python3 ~/.claude/skills/polisher/scripts/run_all.py /path/to/your/app --has "ios,has_payments"
 ```
 
-Add `--mode quick` (cheapest) or `--mode deep` (strong model for everything). Add `--url http://localhost:3000 --browser` to include the running app. It prints progress, time left and cost as it goes.
+It works with the Claude Code command line. It also has settings for `codex`, `gemini` and `agy` (Antigravity), which have not been tried yet; any other command that reads a prompt can be passed with `--agent`. No command line? Ask your AI to follow RUN.md. It needs to read files and run Python, and it may stop early, in which case say "continue".
+
+| Choose | What it does | Pick it when |
+|---|---|---|
+| `--mode quick` | A small model judges every check | First look, or a re-check |
+| `--mode full` (default) | Then a strong model re-checks problems and doubtful calls | Most of the time |
+| `--mode deep` | A strong model judges everything, using much more | Right before a launch |
+| `--url <address> --browser` | Also checks the running app | You have it running somewhere |
+
+Expect an hour or more. No real app has been timed to the end yet; the runner prints the time left as it goes. On a subscription it uses your limits, not extra money.
 
 **What happens**
 

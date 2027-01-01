@@ -363,6 +363,8 @@ def cmd_record(args):
     print("recorded %d, rejected %d, still not done %d" % (len(accepted), len(errors), left))
     for e in errors:
         print("  " + e)
+    if left:
+        print("RUN NOT FINISHED. Do not reply to the owner yet: run `ledger.py batch` again now.")
     if errors:
         sys.exit(1)
 

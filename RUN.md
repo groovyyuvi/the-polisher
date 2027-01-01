@@ -12,6 +12,19 @@ If no target is named, ask which project to audit. If you cannot run scripts, sa
 
 If `<polisher>` is a git clone with no local changes, run `git -C <polisher> pull --ff-only` and re-read this file. If that fails, carry on and say the rules may be old.
 
+## If they ask what this is or what it can do
+
+Answer with this, briefly, then wait:
+
+> The Polisher checks an app before launch: over a thousand checks covering security, privacy, payments, app store rules, accessibility, design and launch. It reports problems and does not change your code.
+>
+> - **Quick:** a simple model checks everything. Least usage. Good for a first look or a re-check.
+> - **Full (recommended):** the same, then a stronger model takes a second look at problems and doubtful calls.
+> - **Deep:** the stronger model checks everything. Best judgment, much more usage. For right before a launch.
+> - **Running app:** add its address to also check screens, speed and accessibility. Needs a browser.
+>
+> It is long: expect an hour or more. It saves as it goes, so it can be stopped and resumed. On a subscription it counts against your usage limits; on an API key it costs money. After the first batch I can give you a better estimate for your code.
+
 ## Choosing how to run
 
 If the owner said "run everything" (or similar), use **full** and do not ask. Otherwise show this once and take one answer:
@@ -61,16 +74,18 @@ A tool that will not install under these limits stays not run, with the reason. 
 
 ## Step 3 — Judge every check
 
-**If the `claude` command (or another agent that reads a prompt on stdin, via `--agent`) is available, use the runner.** It keeps the loop itself, so nothing depends on you remembering to continue:
+**If a command-line agent is installed (`claude`, `codex`, `gemini`, `agy`, or any command that reads a prompt on stdin, via `--agent`), use the runner.** It keeps the loop itself, so nothing depends on you remembering to continue:
 
 ```bash
 python3 <polisher>/scripts/run_all.py <target> --mode full --has <flags>
 # with the running app: add --url <address> --browser  (lets the agent run commands)
+# other agents: add --agent codex|gemini|agy --small <model> --strong <model>
 ```
 
 Run it in the background if it may outlast your command time limit, and run the same command again if it is interrupted. When it finishes, go to Step 5.
 
-**Otherwise judge the batches yourself:**
+**Otherwise judge the batches yourself, and do not end your turn while `batch` still prints checks.** No progress summary is a stopping point. If you can start sub-agents, give each one a department.
+
 
 ```bash
 python3 <polisher>/scripts/ledger.py batch <target>             # prints up to 40 checks

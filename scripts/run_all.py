@@ -11,8 +11,8 @@ records the answers in the ledger, and does not stop until nothing is left.
     full   tier 1, then a strong model re-judges the fails and doubtful ones
     deep   a strong model judges everything (most expensive)
 
-Needs a command-line agent, by default Claude Code (`claude`). By default it
-may only read files. --browser also lets it run commands, so it can open the
+Needs a command-line agent (claude, codex, gemini, agy, or your own). With
+claude it may only read files; other agents follow their own permission settings. --browser also lets it run commands, so it can open the
 app at --url: use that only on a machine and project you trust.
 Safe to stop and start again: finished checks are kept.
 Python 3 standard library only.
@@ -24,6 +24,7 @@ import io
 import json
 import os
 import shlex
+import shutil
 import subprocess
 import sys
 import time
@@ -51,9 +52,28 @@ Engine output, if any, is in .polisher/engine-output/.
 """
 
 
+# Command-line agents the runner knows how to drive. Each reads the batch on stdin.
+# Only the claude one has been tried; the others follow their published flags.
+STDIN = "Follow the instructions given on stdin."
+PRESETS = {
+    "claude": lambda model: ["claude"],  # its flags are added below
+    "codex": lambda model: ["codex", "exec"] + (["--model", model] if model else []) + ["-"],
+    "gemini": lambda model: ["gemini"] + (["-m", model] if model else []) + ["-p", STDIN],
+    "agy": lambda model: ["agy", "-p", STDIN],
+}
+
+
+def find_agent():
+    for name in PRESETS:
+        if shutil.which(name):
+            return name
+    sys.exit("no command-line agent found (looked for: %s). Use --agent \"your command\", or "
+             "ask your AI to follow RUN.md and work through the batches itself." % ", ".join(PRESETS))
+
+
 def call_agent(args, model, prompt):
     """Returns (text, cost in dollars or None)."""
-    cmd = shlex.split(args.agent)
+    cmd = PRESETS[args.agent](model) if args.agent in PRESETS else shlex.split(args.agent)
     claude = os.path.basename(cmd[0]) == "claude"
     if claude:
         tools = "Read,Grep,Glob" + (",Bash" if args.browser else "")
@@ -96,7 +116,7 @@ def run_pass(args, title, model, pick, mark):
     total = len([c for c in L.load_ledger(args.target)["checks"] if pick(c)])
     if not total:
         return
-    print("\n%s: %d checks, model %s" % (title, total, model))
+    print("\n%s: %d checks, model %s" % (title, total, model or "the agent's default"))
     batches = 0
     while args.max_batches is None or batches < args.max_batches:
         checks = L.load_ledger(args.target)["checks"]
@@ -119,7 +139,7 @@ def run_pass(args, title, model, pick, mark):
         for c in ledger["checks"]:
             rejected = any(c["id"] in line for line in result[1:])
             if c["id"] in answered and c["verdict"] and not rejected:
-                c["verdict"]["model"] = model
+                c["verdict"]["model"] = model or args.agent
                 if mark:
                     c["verdict"]["reviewed"] = True
                 done += 1
@@ -130,7 +150,7 @@ def run_pass(args, title, model, pick, mark):
         if done and left:
             line += ", about %d min left" % ((time.time() - start) / done * left / 60 + 1)
         if spent:
-            line += ", $%.2f so far" % spent
+            line += ", usage worth $%.2f at API prices" % spent
             if done and left:
                 line += " (about $%.2f more)" % (spent / done * left)
         print(line, flush=True)
@@ -153,10 +173,10 @@ def main():
     ap.add_argument("--url", help="where the running app is")
     ap.add_argument("--browser", action="store_true",
                     help="let the agent run commands to open the app at --url")
-    ap.add_argument("--agent", default="claude", help="command that reads a prompt on stdin; one other than claude gets no "
-                    "model switching, so the tiers use whatever it runs")
-    ap.add_argument("--small", default="haiku")
-    ap.add_argument("--strong", default="opus")
+    ap.add_argument("--agent", help="claude, codex, gemini, agy, or any command that reads a "
+                    "prompt on stdin (default: the first one installed)")
+    ap.add_argument("--small", help="tier 1 model name (claude default: haiku)")
+    ap.add_argument("--strong", help="tier 2 model name (claude default: opus)")
     ap.add_argument("--size", type=int, default=25)
     ap.add_argument("--max-batches", type=int, help="stop each pass early (for trying it out)")
     ap.add_argument("--timeout", type=int, default=900, help="seconds per batch")
@@ -166,6 +186,12 @@ def main():
         sys.exit("target is not a directory: %s" % args.target)
     if args.browser and not args.url:
         sys.exit("--browser needs --url")
+    args.agent = args.agent or find_agent()
+    if args.agent == "claude":
+        args.small, args.strong = args.small or "haiku", args.strong or "opus"
+    elif not (args.small and args.strong):
+        print("note: pass --small and --strong model names to split the tiers; "
+              "without them both tiers use the agent's default model")
 
     if not os.path.exists(os.path.join(args.target, ".polisher", "ledger.json")):
         if args.has is None:
