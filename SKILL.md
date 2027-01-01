@@ -5,6 +5,6 @@ description: Run The Polisher — a 1000+ check pre-launch audit of an app or we
 
 # The Polisher
 
-Follow [RUN.md](RUN.md) in this repo, exactly and in order. It is the whole run procedure: detect the target's stack, preflight the engines in `TOOLS-MANIFEST.json`, run them via `scripts/run_engines.py`, audit one department per pass with checkpoint files, and render the report pair from `templates/` only at the end.
+Follow [RUN.md](RUN.md) in this folder, exactly and in order. The target is the user's project, not this folder (unless they ask to audit The Polisher itself).
 
-Do not improvise a different flow, do not load the templates early, and do not auto-fix anything — a run reports; fixes land as branches for a human to review.
+The short version: open the ledger, run the engines, tell the user the plan and ask once about installs, judge every check in batches, then build the summary and the report pair. Do not skip the ledger, do not load the templates early, and do not auto-fix anything.

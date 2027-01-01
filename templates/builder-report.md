@@ -1,6 +1,8 @@
 # Builder report template — The Polisher
 
-Loaded ONLY at the final reporting step of a run (RUN.md step 5) — never at run start. This file carries the report format, the two deliverables, the battle plan, missions and the harvest, moved out of POLISHER-PROMPT.md on 16 Dec 26 so the run instructions stay small. The visual counterpart is templates/visual-report.html.
+Loaded ONLY at the final reporting step of a run (RUN.md step 6) — never at run start. This file carries the report format, the two deliverables, the battle plan, missions and the harvest, moved out of POLISHER-PROMPT.md on 16 Dec 26 so the run instructions stay small. The visual counterpart is templates/visual-report.html.
+
+**Start from the ledger.** `scripts/ledger.py summary` writes `.polisher/summary.md`: the counts, every fail, and every unverified check grouped by what unlocks it. Take the numbers from it. Never recount by hand.
 
 ## Report format (visual, standing rule, 15 Nov 26)
 
@@ -27,7 +29,7 @@ Across the whole report the counts reconcile in one line: total checks = pass + 
 
 **The tier line (every report, right after the engines line — the owner's call, 1 Jan 27):** which model ran this pass and what that tier is for, stated out loud in plain words — "this ran on the quick-check tier" — plus the step up offered as a plain choice: run it again on the higher tier, or open a fresh chat for tier-two testing. The owner never has to guess which tier produced a report, and a cheaper tier's report never dresses itself up as the deep pass.
 
-**The state of this run (every report, right after the tier line — the owner's call, 1 Jan 27):** the report opens by spoon-feeding the state, in plain words, before any finding: (a) what ran and what the answers were (the reconciled counts); (b) what did NOT run, grouped in the tiers of the What's next section below (surface / next-step / deeper add-ons / complex); (c) the one clear action per tier that unlocks it. And the full-instruction rule: "run it" means run everything that can possibly run right now — if the owner asked for everything and only a slice ran, the run failed the instruction, and the state block says so in its first line, never buried — and says why it stopped, in the same first lines, in plain words. His standard: "It should basically spoon feed me what to do next to make sure I actually get everything done."
+**The state of this run (every report, right after the tier line — the owner's call, 1 Jan 27):** the report opens by spoon-feeding the state, in plain words, before any finding: (a) what ran and what the answers were (the reconciled counts); (b) what did NOT run, grouped in the tiers of the What's next section below (surface / next-step / deeper add-ons / complex); (c) the one clear action per tier that unlocks it. And the full-instruction rule: "run it" means run everything that can possibly run right now — if the owner asked for everything and only a slice ran, the run failed the instruction, and the state block says so in its first line, never buried — and says why it stopped, in the same first lines, in plain words.
 
 ### Severity — reports only (standing rule, 17 Dec 26)
 
@@ -58,10 +60,10 @@ The visual report carries the house design language — near-black and olive wit
 The report presents three things, in this order, so the owner can act on it without asking for anything else:
 
 1. What you found — the findings, worst first, per department, with file and line.
-2. What you did — the safe, mechanical fixes you built, one branch each, named `polisher/<department>-<topic>`, with what each branch changes.
-3. What the owner has to do — the owner's actions, as a short list: the judgment calls to pick (with before/after), the merges to approve, the questions only the owner can answer. Nothing else is asked of the owner.
-4. The Hinoki ask (standing rule, 3 Dec 26): at the very end of every whole run, ask the owner whether to run a Hinoki sweep — the Tier 2 attacker-read of the codebase (HO1 on AQ, paid in AQ credits, cents to a few dollars per scan; each finding comes with evidence and a proposed fix). The owner wants to be asked every time so they stay mindful of it. Never run it unasked: it costs money and it sends the code to a third-party model. If the owner said no on a previous run, ask again on the next one — the ask is standing, not a one-off.
-5. The Proof Pass ask (standing rule, 15 Dec 26): at the end of a whole run, name the core flows the run found (the ones passing the Tier 3 flow test) and offer the Proof Pass on them, per flow. It needs the owner's sign-off on each flow's rules in plain words before any checking runs, so it is never run unasked and never bundled silently into a "whole thing" run.
+2. What you changed — normally nothing: a run reports. Fixes happen only when the owner asks for them afterwards, one branch each, named `polisher/<department>-<topic>`.
+3. What the owner has to do — a short list: the judgment calls to pick (with before/after), and the questions only the owner can answer.
+4. Optional paid or third-party add-ons — only after every free option has run or been offered. Name each with its price and what it sends outside the owner's machine. Never run one unasked.
+5. The Proof Pass ask: name the core flows the run found and offer the Proof Pass on them, per flow. It needs the owner's sign-off on each flow's rules in plain words first, so it is never run unasked.
 
 ## How a run ends (standing rule, 15 Dec 26)
 
@@ -70,11 +72,10 @@ The report presents three things, in this order, so the owner can act on it with
 - **A partial run ends by asking, intelligently, what next** — one clear choice, in the report and in the handoff: keep going (the next department or the rest of the list), go Tier 2 on what was found, or stop here and take the builder file for just the covered ground. Never a dead end, never a silent stop.
 - **Everything accumulates in one place.** Later work on the same app either ships as an additional run or folds into the existing report for that app — verdicts updated in place, totals re-stated — so the app's whole story always lives in one home, never scattered across fragments. (Live example: one app's Security department was completed in a follow-up pass and folded into the same report, totals updated, rather than started as a second document.)
 
-## Where the work lives (standing rule, 21 Nov 26)
+## Where the work lives
 
-- A `polisher/` folder in the repo, with a README explaining everything and one report per department.
-- Fix branches named `polisher/<department>-<topic>`.
-- For handoff to a builder chat, a bundle plus a `NOTE.md` per branch. The bundle is the canonical home; keep a copy somewhere the owner can open it without git.
+- Everything goes in `.polisher/` inside the target project. That folder ignores itself in git: a report is a map of the app's holes and is never committed to a public repo.
+- Fix branches, when the owner asks for fixes, are named `polisher/<department>-<topic>`.
 
 ## NEXT-STEP PROMPT: hand this back every time
 
@@ -150,9 +151,9 @@ Runners-up: [option] · [option]
 
 The report doesn't just list findings. It ends with missions: the next steps, each one short.
 
-### How missions are generated (Part 515, the self-learning loop)
+### How missions are generated (Part 515)
 
-A mission is a `product_lessons` row. Generate it the way the loop generates a lesson: read the run's findings (the evidence), name the single highest-leverage next thing, carry it forward, re-check it next run.
+To write a mission, read the run's findings (the evidence), name the single highest-leverage next thing, carry it forward, re-check it next run.
 
 - Lead with the single highest-leverage mission: the one next thing. The rest follow in leverage order, one per area with its rating. Not an undifferentiated list.
 - Each mission carries five fields: evidence (the check that failed), lesson (what it means), recommended_change (the fix), success_metric (how you know it worked), result (what happened after the fix — filled in on the next run, not guessed now).
@@ -174,8 +175,7 @@ A run's findings are evidence about one app. Some of them are also lessons about
 
 - **Scan the run's findings** — the check verdicts, the engine output, the addenda — for patterns that generalize beyond the target they were found on. A finding that only makes sense for this one app stays in this app's report and goes no further.
 - **Judge every candidate against the FULL checklist text**, the gap-hunt discipline, never against titles or memory. Each candidate lands in exactly one bucket:
-  - **NEW** — no existing check covers it as written. File it as the next Part, in its department, with its originating case cited in the check or its sync-log entry (the case is the proof the check earns its place).
+  - **NEW** — no existing check covers it as written. Write it out as a proposed check with its originating case, and offer to send it to The Polisher as a source submission. Never edit the checklist during a run, and never include anything that identifies the audited app without the owner's yes.
   - **MERGE** — an existing check is the natural home and the candidate is a clause it is missing. The wording amendment is written out as a PROPOSAL in the run report for the owner's ruling. A merge proposal is never a silent edit: the checklist changes only when the owner rules.
   - **DEAD** — an existing check already covers it as written. Name the covering check in the harvest note and file nothing.
-- **The harvest is reported with the run**: how many candidates, how many NEW (with their Part numbers), how many MERGE proposals, how many DEAD and what covers them. A run with no harvest note is unfinished, the same as a run with no missions.
-- First harvest (15 Dec 26, from the delta run and the Proof Pilot): Parts 731–734 filed (repo-held data in the secrets scan; lockfile identity drift; no borrowed dependency trees; confirm-tokens on destructive repair operations), one MERGE proposal carried against Part 727 (recorded dispositions for scanner false-positive classes), two DEAD (idempotency keys and tombstone dominance, both already covered as written).
+- **The harvest is reported with the run**: how many candidates, how many NEW, how many MERGE proposals, how many DEAD and what covers them. A run with no harvest note is unfinished, the same as a run with no missions.

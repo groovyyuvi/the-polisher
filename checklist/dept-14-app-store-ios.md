@@ -2,7 +2,7 @@
 dept: 14
 name: App Store, iOS
 applies_when: [ios]
-checks: 42
+checks: 43
 ---
 
 # Dept 14 — App Store, iOS
@@ -71,7 +71,7 @@ The four checks above are the shape every check in this checklist follows; they 
 - Note: the ASO title/subtitle/keyword-field checks live in dept 16 (Launch checklist) — the title carries the words people search, not the brand name alone; the subtitle leads with the best keywords and repeats nothing from the title; the keyword field uses its 100 characters; the change is measured against today's baseline [Part 500]
 - Note: the launch-week tools shelf (Kickstart, Astro, RocketSim, AppScreens, Superwall, AppLaunchpad, ASO.dev) and the screenshots-first rule live in dept 16 (Launch checklist) [Part 503]
 
-- Verify: Any rating, award, or review count shown inside a screenshot matches the live store listing exactly at ship time — a screenshot that overstates the rating is a misleading-metadata risk [Part 695] 
+- Check: Any rating, award, or review count shown inside a screenshot matches the live store listing exactly at ship time — a screenshot that overstates the rating is a misleading-metadata risk [Part 695] 
 
 - Check: The app never downloads, interprets or executes code that changes its behaviour after review (App Store Guideline 2.5.2) — no remotely pushed JS or native code paths outside the store update channel and the guideline's narrow interpreted-code exceptions; an AI feature that generates code and runs it inside the app is the same violation. Test it: inventory every remote-code and hot-update mechanism in the build and name the exception each one claims (Apple pulled the AI coding app Anything under 2.5.2 and restricted Replit and Vibecode updates on the same ground) [Part 725]
 - Check: App Transport Security stays on — any exception is a named per-domain entry with a reason, never `NSAllowsArbitraryLoads` for the whole app. Test it: read the shipped Info.plist [Part 764]

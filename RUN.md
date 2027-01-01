@@ -1,94 +1,109 @@
 # RUN.md — how an AI agent runs The Polisher
 
-You were pointed at this repo to audit an app or website (the target). Follow this loop exactly. The checks live in `checklist/dept-*.md`, the tools in `TOOLS-MANIFEST.json`, the runbook in `ENGINES.md`. Do not load `templates/` until step 5.
+You were asked to audit an app or website (the **target**). Follow these steps in order. `<polisher>` is the folder this file is in. The **owner** is the person who asked for the run.
 
-## Step 1 — Detect the stack, print the plan, start
+**The one rule: every check ends with a verdict or a stated reason.** `scripts/ledger.py` holds the list. You do not keep count in your head.
 
-Inspect the target (do not ask first): `package.json`, `app.json`, `ios/`, `android/`, `Dockerfile`, `pyproject.toml`, `go.mod`, `Cargo.toml`, `supabase/`, `*.tf`, payment code (Stripe/RevenueCat/StoreKit), an AI feature, a kids audience. Read each department's `applies_when` frontmatter (or `checklist/INDEX.json`) and decide which departments apply. This detection scopes the whole run: anything it plainly excludes is ruled not-applicable at preflight (Step 2), never judged check by check later. Print a 4-line plan: what you detected, which departments run, which are skipped and why, and the time estimate (seeded in ENGINES.md). The plan also states the burn, before anything runs (owner ruling, 1 Jan 27): roughly how much usage this run will use and roughly how long it will take, in plain words — "this run is the big one: about two hours, heavy usage". If the cost is not known, the plan says it is not known and gives the worst case to expect. Nobody discovers a long run's cost after the fact. Then start — the user interrupts if the scope is wrong; silence is a go.
+"Run everything" means every applicable check and every installed tool, all the way to the end, without stopping to ask in between. It does not mean installing things or applying fixes.
 
-**Name the target exactly, and say how fresh it is.** Every report states its target precisely: the repo, the branch, the commit, and the date that source was captured. It also carries a freshness line: whether that source is known to match the live/shipped build, lags it, or is unknown. A source copy that lags the shipped build produces false behaviour findings — the freshness line is what tells the reader how far to trust them.
+If no target is named, ask which project to audit. If you cannot run scripts, say so before starting: completion cannot be enforced, and the report must say that.
 
-## Step 2 — Preflight
+## Step 1 — Detect the stack and open the ledger
 
-Build the target profile: languages, frameworks, entry points, file count after the standard exclude list (ENGINES.md). Check which `default`-class tools from `TOOLS-MANIFEST.json` are already installed. Never install anything unasked. Name the missing engines now — every check they would have proved is UNVERIFIED later, with the tool named.
+Read `package.json`, `app.json`, `ios/`, `android/`, `pyproject.toml`, `go.mod`, `Cargo.toml`, `supabase/`, `*.tf` and the code, without asking. Set each flag that is true: `has_payments`, `kids_audience`, `has_email`, `uses_ai`, `ios`, `android`. When unsure, set the flag: a wrong flag costs some time, a missing one silently drops a department.
 
-**Build the tier map now.** At preflight, sort everything that will not run in this pass into the tiers Step 5 reports — surface checks, next-step checks, deeper add-ons, complex checks — and quantify every install ask while the manifest is open: for each missing engine, how many checks it would unlock (counted from the `[engine:]` tags, the manifest, and the departments it serves; where the number is an estimate, label it an estimate and record how it was derived), what it costs if anything, and how long the install takes. The report's one combined ask is assembled from this map, never improvised at render time.
+```bash
+python3 <polisher>/scripts/ledger.py init <target> --has has_payments,ios
+python3 <polisher>/scripts/run_engines.py <target>      # add --url <address> if there is one
+python3 <polisher>/scripts/ledger.py plan <target>
+```
 
-**Scope out the not-applicable ground now, by rule.** Every department — and every check — whose `applies_when` conditions plainly exclude this target (app-store departments for a website, payment checks for a product with no payments) is recorded as not-applicable by rule and is never individually judged by any model. The accounting still covers every check on the list: total = passed + failed + unverified + not applicable. Rule-excluded items are counted and named as excluded — never silently skipped, and never paid for with per-check effort.
+Also note:
+- **The target:** repo, branch, commit, date captured, and whether it matches the live build, lags it, or is unknown.
+- **Owner decisions:** if the target has a decisions file or design rulings, read it now. A written decision beats the check it conflicts with; name the decision in the verdict.
+- **Earlier runs:** if `.polisher/` already holds results, every earlier fail is answered again: still failing, fixed, wrong, or not seen. A finding the owner rejected with a reason stays rejected unless that code changed.
 
-**Load the owner's written decisions before judging.** Look in the target for an owner-decisions file — design decisions, rulings, a decisions log, whatever form the owner keeps them in — and load it now, before any verdict is given. A written-down owner decision beats the check it conflicts with: where a decision covers a check's ground, the verdict follows the decision, and the result names the decision it followed. This is the pre-pass form of the correction rule in the Standing rules below: the owner's word settles the question before judging, not after a finding has to be defended.
+## Step 2 — Tell the owner the plan, ask once, then go
 
-## Step 3 — Run the engines
+In plain words, short:
 
-Run `python3 scripts/run_engines.py <target>`: it runs the installed default engines in parallel with timeouts and writes `.polisher/engine-results.json` in the target — per tool ran / skipped-missing / failed, plus the `[engine: …]`-tagged checks a missing or failed engine leaves UNVERIFIED. An engine failure is never a silent skip and never a guessed verdict. Run everything that is installed and runnable: an installed engine left unrun is a silent skip, and silent skips do not exist in this flow.
+1. **What will run:** departments and number of checks. What is skipped and why.
+2. **What cannot run yet:** from `plan`, every missing tool with its install line and what it proves. Also anything needing a live URL, a device, a dashboard login, or a decision.
+3. **One question:** "Install these free tools now, or run without them?"
+4. **Cost:** the number of batches. A full run is long and uses a lot. No full run has been timed, so say that, and give a real projection after the first few batches with `ledger.py status`.
 
-## Step 4 — Audit, one department per pass
+This is the only planned question. If the owner already answered it, or said not to ask, or cannot answer (an unattended run), install nothing and start. Never install without a yes. After a yes, install, run `run_engines.py` again, and continue.
 
-For each applicable department, in order: load only that file, run Tier 1 (every check, fast pass, evidence per verdict), then Tier 2 (engine results + the strong-model read) on what Tier 1 surfaced. Write the results to `.polisher/results/dept-XX.md` **in the target project** before moving on — that file is the checkpoint. On resume, continue at the first department with no results file. A department is done when its file is written. Never auto-fix: fixes land later as branches named `polisher/<department>-<topic>`, and UI/UX changes go through the before/after approval flow.
+## Step 3 — Judge, one batch at a time
 
-**Start from the target's finding memory.** Before judging, load the target's earlier results (`.polisher/results/`) if any exist. Every earlier FAIL is re-judged in this run and answered in the new results with one of: still failing / fixed / wrong / not seen. A finding the owner rejected with a stated reason is recorded in the target's results as owner-rejected, with the reason kept, and is never raised again — unless the underlying code has changed since the rejection, in which case it is judged fresh and the change is named. Owner-rejected is a memory, not a deletion: the record stays in the results file, so the next run knows why the finding is absent instead of rediscovering it.
+```bash
+python3 <polisher>/scripts/ledger.py batch <target>             # prints up to 40 checks
+python3 <polisher>/scripts/ledger.py record <target> batch.jsonl
+```
 
-**Split every finding by evidence kind as you write it.** An ARTIFACT finding is proven from a file that cannot be stale in the way code can — keys, secrets, policy text, config, stored-data handling. A BEHAVIOUR finding claims what the app does at runtime, read from code only. Every behaviour finding carries the tag `code-read, not live-tested` wherever it appears, results file and report alike: a code-read is a claim about behaviour, not a proof of it.
+Repeat until `batch` says there is nothing left. Write one JSON line per check into a file under `.polisher/`:
 
-**Route the work by difficulty — three tiers, and nobody grades their own work.** This is an instruction to you, the host agent — the Polisher cannot spawn models itself. (a) **Cheap/fast tier:** mechanical checks — presence/absence, measured values, pattern matches; in practice most of Tier 1 — go to the cheapest model class you can spawn, in bulk. (b) **Mid tier:** judgment checks — the ones that need reading, weighing and context — run on a mid-strength model. (c) **Strong tier:** the strongest models are spent on exactly two things: disputes (verdicts the cheaper tiers disagree on, or findings the owner pushes back on) and the final verification of the whole run. Nothing else earns the strong tier. **The fixer never checks its own work:** fixes and rechecks are verified by a different model than the one that produced them — a different model family where the host allows it — spot-checking the work, not redoing it. The strongest arbiter sees only the disagreements and the final verification, never the whole pile: that is what keeps the strong tier cheap. Independent departments may run in parallel. Every verdict lands in the same results files and folds into one report; the report names the tier that ran the pass (Step 5), never a per-check model receipt. Fallback: a host that cannot spawn sub-agents runs everything itself, in the same order and the same output format — and says so in the tier line; the routing is an optimisation, never a requirement.
+```json
+{"id":"D01-1a2b3c","status":"pass","evidence":"api/auth.ts:41 checks the session before reading"}
+{"id":"D01-4d5e6f","status":"fail","evidence":"lib/db.ts:12 service key shipped to client","means":"anyone can read every user's data","fix":"move the call server-side","time":"an hour","severity":"critical","kind":"artifact"}
+{"id":"D01-7a8b9c","status":"unverified","needs":"url","reason":"rate limit can only be proven against a running server"}
+{"id":"D03-aaaaaa","status":"na","reason":"no subscriptions, one-time purchase only"}
+{"id":"D09-bbbbbb","status":"suggestion","evidence":"totals do not animate; an option, not a fault"}
+```
 
-## Step 5 — Render the deliverables (only now load templates/)
+- `needs` is one of `install`, `url`, `device`, `dashboard`, `decision`, `model`, `other`. It builds the next-steps list, so pick the true one.
+- `kind` is `artifact` (proven from a file: keys, config, policy text) or `behaviour` (what the app does when running, read from code only, tagged "code-read, not live-tested").
+- `severity`: critical (data, money or accounts exposed) · high (legal, security hole, core function broken) · medium (degraded function, trust gap) · low (polish).
+- Evidence is specific to that check: a file and line, or what you searched and did not find. Never one sentence pasted across a batch.
+- A check you did not actually look at is not a pass. "I ran out of room" is not a verdict: leave it not done.
+- Start each batch by looking at the code it is about. Read the engine output in `.polisher/engine-output/` for tagged checks.
 
-Load `templates/builder-report.md` and `templates/visual-report.html`. Compile every results file into the pair: the builder file (fixes in priority order, full evidence, a verify step each) and the visual report (health bar per department, worst first, every fail carded, counts as X of X), delivered as a PDF — the two named as a pair, each naming the other. The report opens with the target line and freshness line from Step 1, and the summary counts show behaviour findings as their own sub-count inside FAIL (of the fails, how many are behaviour findings, each tagged `code-read, not live-tested`). Attach each unique screenshot or image exactly once, at its first use; every later finding or section that needs it references it by its caption/label instead of re-attaching it. End with the missions, the standing end-of-run asks, the backlog and the next-step prompt, exactly as the builder template specifies.
+If you run a tool yourself that `run_engines.py` did not, save its output under `.polisher/` with any secrets removed, then count it: `ledger.py ran <target> "<tool name>" .polisher/<file>`.
 
-**The document is deep; the message that delivers it is bite-size (owner ruling, 1 Jan 27).** The report documents may be as long as the run needs — thousands of checks is fine; the depth lives in the documents. The message that hands them over is a different thing and stays tiny: three parts only — (1) the headline state: what ran and the counts that matter; (2) the one decision or the single best next step, if there is one; (3) the link or path to the full report pair. Nothing else. Nobody should have to open the long document to know where things stand: if the delivery message only makes sense with the report open beside it, the message failed, not the reader. The same shape holds for a "do more" return: results in one line, the new best next step, the link.
+The ledger rejects incomplete verdicts. Fix the rejected lines and record again.
 
-**Bite-size is the output standard, always (owner ruling, 1 Jan 27).** Every report is written in plain words, short: what ran, what didn't, what the owner has to decide. If a report needs a translator, it failed — jargon, walls of text and unexplained numbers are report bugs, the same as a missing deliverable.
+**Report progress after each department** in one line. If your context fills, nothing is lost: the ledger is the checkpoint, and `batch` continues where it stopped.
 
-**Every finding carries three things, in very short plain words (owner ruling, 1 Jan 27).** (a) What the problem is. (b) What it means for the owner, in one short line — what breaks, who hits it, how bad — plain words, never jargon. (c) How long the fix takes, as a real estimate the owner can picture — minutes, an hour, half a day — never a bare label; if the estimate is long, the same line says why. A duration the owner cannot picture, or a long one with no reason attached, is a report bug.
+**Models, if you can start sub-agents and the owner is fine with the cost:** a cheap model for presence and pattern checks, a mid model for judgment, the strongest only for disputed verdicts and a final spot-check by a different model from the one that judged. Otherwise do it all yourself and say which model ran.
 
-**Taste is never forced in (owner ruling, 1 Jan 27).** Optional, taste and visual items — every `[DESIGN OPTION]` and every suggestion-class item — are suggestions only. They are never applied, and never run as fixes, unless the owner explicitly says so. The full-run rule below ("run it" = everything) covers checks, NOT taste changes: this sentence overrides the run-everything default for that class.
+## Step 4 — Stopping early
 
-**Visuals are opt-in, never bulk (owner ruling, 1 Jan 27).** Mockups and annotated visuals are produced per item or per batch only when the owner asks — never in bulk unasked; some are design-intensive and heavy to generate. Where a visual would help, the report offers the choice in plain terms ("want this one shown visually?"). A finding with no visual still states its problem, its meaning, and its fix time in words, so skipping the visual loses nothing.
+Keep going. If something really stops you (usage limit, context, a blocker), say it:
 
-**Every report carries a "What's next and what it unlocks" section — mandatory, never omitted.** This is the one place where everything that did not run is accounted for: the tiers, the install asks, the deeper options, and the single best next step, in that order, folded into this same report — never a separate document, never scattered notes. The section sits after the findings summary and before the missions, in both deliverables. The owner's standard, in his words: "It should basically spoon feed me what to do next to make sure I actually get everything done."
+```bash
+python3 <polisher>/scripts/ledger.py summary <target> --stopped "hit the usage limit after department 8"
+```
 
-**The default posture is maximum checks per minute of the owner's time.** The run does everything it can on its own before asking the owner anything. "Run it" — and any instruction like it ("run the full thing", "do everything") — means run everything that can possibly run right now: every applicable check, every installed engine, no holding back, no quiet partial runs. If the owner asked for everything and only a slice ran, the run failed the instruction: the report says so at the very top, in plain words, before the findings — never buried in a footnote or a closing section — and it says why it stopped, in the same first lines: what stopped it, in plain words (a missing engine, a limit hit, a pass the running model could not finish). A partial run with no stated reason is a failed report, not just a failed run.
+The first line of your reply then says the run is not finished, why, what is left, and that "continue" resumes it.
 
-**The report opens by spoon-feeding the state.** Right after the target and freshness lines, before the findings, the report states in plain words: (a) what ran and what the answers were (the reconciled counts); (b) what did NOT run, grouped in the tiers below; (c) exactly what the owner has to do to unlock the next tier — one clear action per tier. A reader who reads only the opening knows the whole state of the run.
+## Step 5 — Build the summary
 
-**The report names the tier that ran it (owner ruling, 1 Jan 27).** In the opening, beside the engines line, the report states out loud which model ran this pass and what that tier is for, in plain words — "this ran on the quick-check tier". The owner never has to guess which tier produced a report. The same opening offers the step up as a plain choice: run it again on the higher tier, or open a fresh chat for tier-two testing. A cheaper tier's report is honest about being one; it never dresses itself up as the deep pass.
+```bash
+python3 <polisher>/scripts/ledger.py summary <target>
+```
 
-**The tiers.** Everything that did not run is grouped into exactly these tiers, in this order:
+It refuses while checks have no verdict. Its numbers are the report's numbers.
 
-- **Surface checks** — the basic checklist and the already-installed engines. These should have run on their own. If any surface check is unfinished, the run is incomplete: the section says so plainly at its top and pushes the owner to finish the basic pass first. The deeper tiers never substitute for an unfinished surface.
-- **Next-step checks** — blocked on exactly one install or one owner decision each. These form the combined ask below.
-- **Deeper add-ons** — the shelf engines in `TOOLS-MANIFEST.json` (the DORMANT / owner-call references) and other opt-in tools. Every shelf engine relevant to this target's departments that did not run is named here, each with one plain line: what it would check, and what it needs (an owner call, a live URL, an install). Nothing on the shelf is ever silently skipped, and nothing on it runs itself — each item is a choice the owner picks (a clickable element in the visual report, a checkbox line in the builder file).
-- **Complex checks** — checks that need a stronger model than the one running. Each names the model class it needs, so the owner can see why it sits in this tier.
+## Step 6 — The report
 
-**Tier by model cost, and order by payoff.** Every tier, and every item in it, is labelled by model cost: simple checks say so (a cheap model class can run them), complex checks name the stronger model they need. Within the section, order by payoff — the biggest check-count unlock for the smallest install or effort comes first. The three not-run items that would close the most UNVERIFIED findings for this target lead their tier, each with one line on why it ranks there.
+Only now load `templates/builder-report.md` (it holds all the report rules) and `templates/visual-report.html`. Produce the pair in `.polisher/`: the builder file for the AI or coder, and the visual report for the person.
 
-**Every not-run item carries four things, and items are grouped by kind.** Each item states, in plain words: what it is and what it would do; what it needs (an install, an owner call, a live URL, money); how easy it is (one word: quick / standard / heavy); and whether it is worth it (one plain line — what it buys, honestly, including "low value" where that is true). Inside each tier, items are grouped by kind — all installs together, all owner decisions together, all stronger-model items together — so the owner can take a whole class with one yes instead of picking item by item. An item the owner cannot understand from its four lines is written wrong.
+The message that hands them over is short:
 
-**Install asks are quantified, always, and batched into one decision point.** For every missing engine or tool in the next-step tier, the ask states: what the install is, how many checks it unlocks, which checks those are — named by department in plain words, never bare check numbers — what it costs if anything, and how long it takes. The asks come up front — in the report's opening and its one decision point, before the run goes deeper — never discovered mid-run or drip-fed after the fact. The unlock count is a real count, computed from `TOOLS-MANIFEST.json`, the `[engine:]` wiring, and department relevance — never a made-up number; where a count is an estimate, it is labelled an estimate and the report says how it was derived. All the asks are presented together, once, as one combined ask: one yes from the owner and the whole next tier runs. Never drip questions across the report.
+1. **What ran:** X of Y checks, pass, fail, unverified, tools used, which model. Finished or not, and why.
+2. **What it caught:** the worst few, one line each: problem, what it means, time to fix.
+3. **What did not run and what unlocks it:** grouped by need, biggest first: what to install or provide, how many checks it opens, what it could catch, how long. Say "unknown" when you don't know the time.
+4. **The single best next step,** and where the two files are.
 
-**Paid options come last, always (owner ruling, 1 Jan 27).** A paid option — a paid tool, a paid tier, a paid service — may only be raised after every free option has actually been run or offered. Asking for a paid tool up front, before the free ones are done, is not allowed in this flow: free first, all of it, then paid — named as paid, with its price.
+Plain words. No check numbers or tool jargon without saying what it is.
 
-**The section ends with the single best next step.** The last thing in the section is the one move that unlocks the most checks for the least effort, stated plainly as the recommendation, with the runner-up options under it. The owner never has to know an engine name or a check number to push the run forward.
+## Standing rules
 
-**"Do more" is a command in this flow.** When the owner says "do more" or "continue", the runner takes the next tier on its own — no further questions, no engine names or check numbers required from the owner — runs it, and comes back with the results plus the refreshed tiers and the new single best next step. Each "do more" moves the run one tier deeper, until nothing is left that the runner can unlock. Before each tier step runs, the runner states its burn in plain words — roughly how much usage it will use and roughly how long it will take ("this next pass is the big one: about two hours, heavy usage"); if the cost is unknown, it says so and gives the worst case. The same burn statement precedes the run itself (Step 1) and any other heavy or long step: cost is stated before it is spent, never reported after the fact.
-
-## Step 6 — Recheck pass (after fixes land)
-
-When fixes from a run's builder file have landed, run a recheck pass before anything is called done. A recheck pass is not a new audit: it re-judges only the previously failed checks, against the fixed target, and judges nothing else. Each earlier FAIL comes back as one of: fixed / still failing / not seen (the ground the check covered is gone or no longer reachable). A finding may be marked fixed only from fresh evidence gathered in the recheck itself — the file re-read, the engine re-run, the behaviour re-tested — never from the fixer's say-so, a commit message, or a branch name. A behaviour finding keeps its `code-read, not live-tested` tag in the recheck unless the recheck actually live-tested it; an owner's live test settles it, as always. The recheck report opens with the movement line: "Since the run of <date>: N fixed, N still failing, N new" — new counts only what the recheck itself surfaced on the re-judged ground. The recheck updates the target's results files and the report pair in place (one home per app), so the movement becomes part of the app's standing record, not a second document.
-
-## Standing rules (compressed — full text in the templates and ENGINES.md)
-
-- Report progress as you go; a silent run reads as stalled. State the estimate before starting.
-- Free tools run by default; paid or trial-gated tools are opt-in, on the owner's call only.
-- Every new outside reference passes the SkillSpector gate (ENGINES.md) before its first run. Reference tools from upstream, never vendor them.
-- Counts reconcile: passed + failed + unverified + not applicable = the full checklist total, stated as X of X. Not-applicable is decided by rule at preflight (Step 2), never by per-check judgment.
-- Evidence honesty: findings are artifact or behaviour (Step 4). A behaviour finding contradicted by the owner's live test is corrected to PASS, with the test noted — never defended. The code was read; the owner ran the app; the app wins.
-- Full instruction, full run: "run it" means everything that can run now. A partial run against a full instruction is a failed instruction, and the report's top line says so — with the reason it stopped, in plain words. Asks to the owner batch into the report's one decision point — a run never drips questions.
-- Bite-size, always: plain words, short — what ran, what didn't, what the owner has to decide. A report that needs a translator failed. The report names its own tier (which model ran, what that tier is for) and offers the step up as a plain choice.
-- Burn before spend: any heavy or long step — the run itself, every "do more" tier step — states its rough usage and rough time before it runs; unknown means stated as unknown, with the worst case.
-- Paid last: a paid option is raised only after every free option has actually been run or offered — never up front.
-- Every finding states its problem, what it means for the owner in one plain line, and a fix time the owner can picture — with the reason attached when the time is long (Step 5).
-- Taste stays a suggestion: `[DESIGN OPTION]`s and suggestion-class items are never forced in by a full run; they apply only on the owner's explicit say-so. Visuals are opt-in per item or per batch, never produced in bulk unasked.
-- Three model tiers, nobody grades their own work: cheap models take the mechanical bulk, mid models take judgment checks, the strongest models see only disputes and the final verification. Fixes and rechecks are verified by a different model than the one that made them — a different family where possible.
-- Deep document, tiny delivery: the report may run as long as it needs; the message delivering it carries only the headline state, the one decision or best next step, and the link. A delivery message that needs the document open to make sense has failed.
+- **Report, never auto-fix.** Fixes happen only when the owner asks.
+- **Free first.** A paid tool is offered only after every free option has run or been offered, with its price.
+- **Gate:** a new outside tool or skill passes the scan in `ENGINES.md` before its first run.
+- **Design ideas are suggestions.** Never applied because the owner said "run everything". Mockups only when asked.
+- **The owner's live test wins.** A behaviour finding the owner disproves becomes a pass, noted.
+- **"Do more" or "continue"** means take the next unlock on your own, after saying what it will cost, then update the same report.
+- **Recheck after fixes:** re-judge only the earlier fails, from fresh evidence, never from a commit message. Open with "N fixed, N still failing, N new".
+- **Never commit `.polisher/`.**

@@ -82,10 +82,10 @@ The checklist grows every week. New failure modes get filed as new checks, with 
 | 11 | AI slop cleanup | 30 | The tells that make a product look generated, not built |
 | 12 | Code cleanup | 80 | Dead code, silent mutations, copies where a clone belongs |
 | 13 | Legal and compliance | 28 | Missing policies, missing terms, missing EULA |
-| 14 | App Store, iOS | 42 | The exact rules Apple rejects apps for |
+| 14 | App Store, iOS | 43 | The exact rules Apple rejects apps for |
 | 18 | Google Play and Android | 18 | Play's own rejection machine: API deadlines, vitals suppression, declarations |
 | 15 | Speed and reliability | 92 | Blank rows at scroll speed, missing timeouts, no rollback plan |
-| 16 | Launch checklist | 73 | Attribution, ASO, the quit point nobody instrumented |
+| 16 | Launch checklist | 74 | Attribution, ASO, the quit point nobody instrumented |
 | 17 | Psychology | 17 | First wins, streaks, progress that starts part-full |
 
 *Section counts as they sit in the files. Dept 14's file also carries the four style exemplars at its top, which repeat four of its checks — that is how the sections and the 1000+ total reconcile.*
@@ -108,9 +108,9 @@ If a runner cannot answer a check yes or no, the check is wrong, not the runner.
 
 **Tier 3 · The proof pass.** Core flows (sync, payments, deletion, sharing) get modelled as state machines and machine-checked, so the bug that only exists in one order of events gets caught before a user finds it.
 
-**No lock-in.** The whole system is plain markdown. Hand the prompt and the checklist to an AI agent that can read files from disk, or attach both files in full to a chat, and it runs. Nothing here phones home.
+**No lock-in.** The checks are plain markdown, and the two scripts need only Python 3. An agent that cannot run scripts can still follow RUN.md, but then completion is not enforced. The Polisher itself sends nothing anywhere; the third-party tools it runs may fetch rules and vulnerability data.
 
-**The loop.** One department at a time. Audit, report, battle plan, next department. A master battle plan closes the run, and every report ends with **missions**: the next steps, short, each rated by how good or bad that area is, each research offer framed as a question you can answer yes or no.
+**The loop.** One batch at a time, every verdict saved to the ledger. A master battle plan closes the run, and every report ends with **missions**: the next steps, short, each rated by how good or bad that area is, each research offer framed as a question you can answer yes or no.
 
 ## What's verified
 
@@ -142,7 +142,33 @@ Built and maintained by **Yuval Nodel**, out of the Biryon and Atira builds.
 
 ## Run it
 
-See **[RUN.md](RUN.md)** — it is the whole run procedure (POLISHER-PROMPT.md now points there too). For a full run the agent needs all 18 department files in `checklist/`; for a scoped run, just the departments you want. The pack is built for an AI agent that can read files: clone this repo and point the agent at RUN.md, or attach the files in full to a chat.
+**1. Install it once** (Claude Code):
+
+```bash
+git clone https://github.com/groovyyuvi/the-polisher ~/.claude/skills/polisher
+```
+
+**2. Open your project and say:** `/polisher run everything`
+
+Using another agent? Clone the repo anywhere and say: *"Follow RUN.md in that folder and audit this project."*
+
+**What happens**
+
+1. It detects your stack and tells you the plan: what will be checked, what is skipped and why, and what is not installed.
+2. It asks once whether to install the free tools.
+3. It judges the checks in batches of up to 40, saving as it goes. If it stops, say "continue".
+4. It gives you what it caught, what it could not check and why, what would unlock that, and the report pair.
+
+**What you get at each level**
+
+| Level | You provide | What it can catch |
+|---|---|---|
+| Code only | The project folder | What is visible in files: exposed keys, missing rules, missing policies, dead ends, design drift |
+| Free tools | A yes to installing | Known-vulnerable dependencies, secrets in git history, risky code patterns |
+| Running app | A URL | Live headers and exposed paths, page speed, accessibility, layout on screen sizes |
+| Devices and dashboards | A phone or simulator, your store and hosting logins | Store settings, real behaviour, email delivery, backups |
+
+Anything a level cannot prove is reported as unverified, never as passed. A full run is long: it is over a thousand checks. No full run has been timed yet; the ledger projects the time left from your own run's speed.
 
 ## The map of this repo
 
@@ -151,6 +177,7 @@ the-polisher/
 ├── README.md            ← you are here
 ├── RUN.md               ← the runner: an AI agent pointed here runs the whole audit
 ├── SKILL.md             ← agent-skill wrapper pointing at RUN.md
+├── CLAUDE.md            ← notes for agents working inside this repo
 ├── POLISHER-PROMPT.md   ← legacy pointer to RUN.md (kept for old links)
 ├── ENGINES.md           ← the runbook: gate, slicing, fallbacks, excludes
 ├── TOOLS-MANIFEST.json  ← the 146 tools: upstream, cost, run class, gate status, run form, pin, fallback
@@ -162,6 +189,7 @@ the-polisher/
 │   ├── builder-report.md  ← the builder-file template (loaded at report time only)
 │   └── visual-report.html ← the visual report template (loaded at report time only)
 ├── scripts/
+│   ├── ledger.py          ← tracks every check: nothing gets dropped without a reason
 │   ├── run_engines.py     ← runs the installed default engines, writes the results JSON
 │   └── freshness_check.py ← weekly check: are the wired tools still current upstream?
 └── assets/              ← the banner and repo artwork

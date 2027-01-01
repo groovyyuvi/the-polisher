@@ -36,7 +36,7 @@ import time
 
 # Standard exclude list (ENGINES.md, per-target profile, 15 Dec 26): data
 # payloads, bundled/minified assets, vendored code, generated files, media.
-EXCLUDE_DIRS = ["node_modules", "vendor", "Pods", "dist", "build", ".git"]
+EXCLUDE_DIRS = ["node_modules", "vendor", "Pods", "dist", "build", ".git", ".polisher"]
 EXCLUDE_GLOBS = ["*.min.js"]
 
 DEFAULT_TIMEOUT = 600  # seconds per tool, hard
@@ -103,7 +103,7 @@ def build_command(name, target, out_file, url):
         argv.append(target)
         return argv, None, False
     if name == "Gitleaks":
-        return (["gitleaks", "detect", "--source", target, "--report-format",
+        return (["gitleaks", "detect", "--redact", "--source", target, "--report-format",
                  "json", "--report-path", out_file, "--no-banner"], None, False)
     if name == "Trivy":
         return (["trivy", "fs", "--format", "json", "--output", out_file,
@@ -114,9 +114,8 @@ def build_command(name, target, out_file, url):
         return (["osv-scanner", "-r", "--format", "json", "--output",
                  out_file, target], None, False)
     if name == "npm audit":
-        if not (os.path.exists(os.path.join(target, "package-lock.json"))
-                or os.path.exists(os.path.join(target, "package.json"))):
-            return None, "target has no package.json/package-lock.json"
+        if not os.path.exists(os.path.join(target, "package-lock.json")):
+            return None, "target has no package-lock.json"
         return (["npm", "audit", "--json"], target, True)
     if name == "Nuclei":
         if not url:
@@ -160,6 +159,10 @@ def build_command(name, target, out_file, url):
         "license-checker": ["license-checker", "--json"],
         "Stylelint": ["stylelint", "**/*.css"],
     }
+    configs = {"ESLint": ("eslint.config", ".eslintrc"),
+               "Stylelint": ("stylelint.config", ".stylelintrc")}
+    if name in configs and not any(f.startswith(configs[name]) for f in os.listdir(target)):
+        return None, "target has no %s config; not set up for this project" % name
     if name in project_args:
         return (project_args[name], target, True)
     return None, "no batch run form in this script; see run_form in TOOLS-MANIFEST.json"
@@ -178,6 +181,34 @@ def find_binary(name, target):
     return None
 
 
+def redact(name, path):
+    """Never leave a found secret sitting in the results folder."""
+    if name not in ("TruffleHog", "Semgrep") or not os.path.exists(path):
+        return
+    with open(path, encoding="utf-8", errors="replace") as fh:
+        text = fh.read()
+    try:
+        if name == "TruffleHog":
+            clean = []
+            for line in text.splitlines():
+                if line.strip():
+                    item = json.loads(line)
+                    for key in ("Raw", "RawV2", "ExtraData", "StructuredData"):
+                        item.pop(key, None)
+                    clean.append(json.dumps(item))
+            text = "\n".join(clean)
+        else:
+            data = json.loads(text)
+            for item in data.get("results", []):
+                item.get("extra", {}).pop("lines", None)
+                item.get("extra", {}).pop("metavars", None)
+            text = json.dumps(data)
+    except (ValueError, AttributeError):
+        text = "output removed: it could not be parsed, so it could not be redacted\n"
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(text)
+
+
 def run_tool(tool, target, out_dir, url, timeout):
     name = tool["name"]
     result = {"name": name, "dept": tool.get("dept"), "status": None,
@@ -186,6 +217,10 @@ def run_tool(tool, target, out_dir, url, timeout):
     if name in MANUAL:
         result["status"] = "skipped-manual"
         result["reason"] = MANUAL[name]
+        return result
+    if name not in BINARIES:
+        result["status"] = "skipped-manual"
+        result["reason"] = "no batch form in this script; see run_form in TOOLS-MANIFEST.json"
         return result
     binary_path = find_binary(name, target)
     if not binary_path:
@@ -227,6 +262,7 @@ def run_tool(tool, target, out_dir, url, timeout):
         result["status"] = "failed"
         result["reason"] = "could not execute: %s" % exc
     result["duration_s"] = round(time.time() - start, 2)
+    redact(name, out_file)
     if os.path.exists(out_file):
         result["output"] = os.path.relpath(out_file, target)
     return result
@@ -237,7 +273,11 @@ CHECK_RE = re.compile(r"^- Check:")
 
 
 def unverified_checks(checklist_dir, tool_status):
-    """Checks whose [engine:] tag names a tool that did not run."""
+    """Tagged checks where none of the named engines ran.
+
+    Every tag counts, including opt-in and owner-call tools this script never
+    starts: a check must not vanish from the list because its tool is optional.
+    """
     out = []
     if not checklist_dir or not os.path.isdir(checklist_dir):
         return out
@@ -249,17 +289,17 @@ def unverified_checks(checklist_dir, tool_status):
             for lineno, line in enumerate(fh, 1):
                 if not CHECK_RE.match(line):
                     continue
-                for tag in TAG_RE.findall(line):
-                    status = lowered.get(tag.strip().lower())
-                    if status is not None and status != "ran":
-                        out.append({
-                            "dept_file": fname,
-                            "line": lineno,
-                            "engine": tag.strip(),
-                            "tool_status": status,
-                            "check_sha256": hashlib.sha256(
-                                line.strip().encode("utf-8")).hexdigest(),
-                        })
+                engines = [t.strip() for t in TAG_RE.findall(line)]
+                statuses = [lowered.get(e.lower(), "not-run-by-default") for e in engines]
+                if engines and "ran" not in statuses:
+                    out.append({
+                        "dept_file": fname,
+                        "line": lineno,
+                        "engine": ", ".join(engines),
+                        "tool_status": ", ".join(statuses),
+                        "check_sha256": hashlib.sha256(
+                            line.strip().encode("utf-8")).hexdigest(),
+                    })
     return out
 
 
@@ -289,6 +329,10 @@ def main():
 
     out_dir = os.path.join(target, ".polisher", "engine-output")
     os.makedirs(out_dir, exist_ok=True)
+    ignore = os.path.join(target, ".polisher", ".gitignore")
+    if not os.path.exists(ignore):
+        with open(ignore, "w", encoding="utf-8") as fh:
+            fh.write("# Audit results list this app's holes. Never commit them.\n*\n")
 
     results = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:

@@ -14,8 +14,8 @@ Behaviour (the watching rule: scripts stare, agents think):
 - First ever run    -> records baselines in the state file, prints nothing.
 - Fetch failures    -> counted in the state file, never printed.
 
-Changed tools are "pending verification": per POLISHER-PROMPT.md (THE GATE
-COVERS EVERY NEW OUTSIDE REFERENCE) an updated tool or rule set does not
+Changed tools are "pending verification": per the gate procedure in
+ENGINES.md an updated tool or rule set does not
 run until the verification sequence passes.
 
 Usage:
@@ -132,7 +132,7 @@ def main():
                     f.write("# Polisher freshness — upstream tool deltas\n\n"
                             "Appended by scripts/freshness_check.py. Every entry is an update "
                             "PENDING VERIFICATION: it does not run until the gate sequence in "
-                            "POLISHER-PROMPT.md passes (provenance -> SkillSpector re-scan for "
+                            "ENGINES.md passes (provenance -> SkillSpector re-scan for "
                             "skills -> checksum/changelog -> fixture run vs baseline).\n\n")
                 for name, old, new, stype in deltas:
                     f.write(f"- {today} · {name}: {old} -> {new} (via {stype}) "

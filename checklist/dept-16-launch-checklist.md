@@ -2,7 +2,7 @@
 dept: 16
 name: Launch checklist
 applies_when: [always]
-checks: 73
+checks: 74
 ---
 
 # Dept 16 — Launch checklist
@@ -61,7 +61,7 @@ Part of [The Polisher checklist](README.md) — one of 18 department files. The 
 - Check: Every screenshot headline is a few words that say what the screen does or the problem it solves — no paragraph-length copy and no bare feature names on any screenshot [Part 695] 
 - Check: Each of the first three screenshots answers one specific searched feature, in the searchers' own words — the headline names a feature people actually search for and the image shows that feature in use (the audited listing's first headline: "Daily reminders to stay positive" over a lock screen); a headline naming a feature nobody searches for fails [Part 701] 
 - Check: The screenshot set covers the top SEARCHED features, not the top built features — list the features people search for in the category (the audited app's: reminders, widgets, lock screen); every searched feature the app has gets a screenshot, and a built feature nobody searches for takes no early slot [Part 701] 
-- Verify: Screenshot backgrounds and graphics use the app's own brand palette — never a screenshot generator's default gradient [Part 695] 
+- Check: Screenshot backgrounds and graphics use the app's own brand palette — never a screenshot generator's default gradient [Part 695] 
 - Check: [DESIGN OPTION] Phone frames in the screenshots are presented dynamically — enlarged, angled, or overlapping — rather than identical small front-on devices in a row [Part 695] 
 - Check: The app ships with all 11 layers, not just a working screen — front-end, database, auth, version control, APIs, hosting and deployment, security, rate limiting, caching, scaling, error tracking; if a layer is missing, it is not an app worth selling yet, it is a demo [Part 521] 
 - Check: The site carries valid structured data and answer-engine (AEO) markup, so AI answers can cite it — sitemap and robots.txt are Part 437; the structured data and the AEO validation are the new part [Part 533] 

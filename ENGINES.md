@@ -116,6 +116,10 @@ Every engine names its fallback before it is needed. A fallback produces the sam
 - **Nuclei** — no free-standing substitute; the live-surface checks it would have run fall back to manual reads and are reported as manual, not as engine results.
 - **CodeQL CLI** — the sliced Semgrep packs cover the SAST half; checks that specifically need CodeQL's dataflow are UNVERIFIED until it runs.
 
+## Running the engines
+
+`python3 scripts/run_engines.py <target>` runs the installed default engines, redacts found secrets from their saved output, and lists every tagged check whose engines did not run.
+
 ## Default exclude list — the per-target profile (15 Dec 26)
 
 Built once per target, reused every run, and the excludes are named in the run report. The profile also records the target's languages, frameworks, entry points, and its file count after excludes — the number the pre-flight estimate uses.

@@ -4,9 +4,9 @@
 
 ## How to load it
 
-- **Full run:** load all 18 department files, in order, plus `../POLISHER-PROMPT.md`, `../ENGINES.md` and `../TOOLS-MANIFEST.json`.
+- **Full run:** follow [`../RUN.md`](../RUN.md). It loads the checks in batches with `../scripts/ledger.py`, so no file has to be loaded whole.
 - **Scoped run:** load only the departments in scope, plus `../ENGINES.md`. A check that cites another department's Part can be read in that department's file when needed.
-- **No file access?** Attach the files instead: the prompt plus every department file in scope.
+- **No file access?** Attach `../RUN.md` plus every department file in scope. Without the ledger script, completion is not enforced, and the report must say so.
 
 ## How to read the checks
 
@@ -18,7 +18,7 @@
 - `[DECISION — yours: ...]` = a choice the audit cannot make for the app owner: the question, and what each answer means. Until the owner decides, the check reports LATENT. Decide it, and the check runs.
 - `[CONFLICT]` = two Parts disagree. Flag it, do not silently pick one.
 - `[DESIGN OPTION]` = an optional design choice, not a requirement. The runner reports these separately from hard checks and offers to mock each one up so the owner can see it before deciding.
-- Tier 1 (a fast model) runs the checks. Tier 2 (a frontier model) runs the judgment reviews. See `../POLISHER-PROMPT.md`.
+- Tier 1 (a fast model) runs the checks. Tier 2 (a frontier model) runs the judgment reviews. See `../RUN.md`.
 
 ## The departments
 
@@ -37,9 +37,9 @@
 | 11 | AI slop cleanup | 30 | [dept-11-ai-slop-cleanup.md](dept-11-ai-slop-cleanup.md) |
 | 12 | Code cleanup | 80 | [dept-12-code-cleanup.md](dept-12-code-cleanup.md) |
 | 13 | Legal and compliance | 28 | [dept-13-legal-and-compliance.md](dept-13-legal-and-compliance.md) |
-| 14 | App Store, iOS | 42 | [dept-14-app-store-ios.md](dept-14-app-store-ios.md) |
+| 14 | App Store, iOS | 43 | [dept-14-app-store-ios.md](dept-14-app-store-ios.md) |
 | 15 | Speed and reliability | 92 | [dept-15-speed-and-reliability.md](dept-15-speed-and-reliability.md) |
-| 16 | Launch checklist | 73 | [dept-16-launch-checklist.md](dept-16-launch-checklist.md) |
+| 16 | Launch checklist | 74 | [dept-16-launch-checklist.md](dept-16-launch-checklist.md) |
 | 17 | Psychology | 17 | [dept-17-psychology.md](dept-17-psychology.md) |
 | 18 | Google Play and Android | 18 | [dept-18-google-play-and-android.md](dept-18-google-play-and-android.md) |
 

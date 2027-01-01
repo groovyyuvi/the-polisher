@@ -127,7 +127,7 @@
    "applies_when": [
     "ios"
    ],
-   "checks": 42,
+   "checks": 43,
    "exemplars": 4
   },
   {
@@ -146,7 +146,7 @@
    "applies_when": [
     "always"
    ],
-   "checks": 73
+   "checks": 74
   },
   {
    "dept": 17,
