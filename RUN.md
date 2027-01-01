@@ -23,6 +23,8 @@ Also note:
 - **Owner decisions:** if the target has a decisions file or design rulings, read it now. A written decision beats the check it conflicts with; name the decision in the verdict.
 - **Earlier runs:** if `.polisher/` already holds results, every earlier fail is answered again: still failing, fixed, wrong, or not seen. A finding the owner rejected with a reason stays rejected unless that code changed.
 
+**Get the app running.** Visual, speed and accessibility checks need it. Use its public address if it has one (look in the README, the config, and the repo name). Otherwise build and serve it locally, in a scratch copy if installing its dependencies would change the project. Then record it: `ledger.py app <target> --url <address>`. Only after a real attempt fails: `ledger.py app <target> --failed "what you tried and the error"`. A check that can be judged by reading code is never waiting for a URL.
+
 ## Step 2 — Tell the owner the plan, ask once, then go
 
 In plain words, short:
@@ -60,7 +62,9 @@ Repeat until `batch` says there is nothing left. Write one JSON line per check i
 
 If you run a tool yourself that `run_engines.py` did not, save its output under `.polisher/` with any secrets removed, then count it: `ledger.py ran <target> "<tool name>" .polisher/<file>`.
 
-The ledger rejects incomplete verdicts. Fix the rejected lines and record again.
+"Unverified" means something outside your reach blocks the proof. Code you have not read yet is not blocked: leave it not done and read it in a later batch.
+
+The ledger rejects incomplete or copied verdicts. Fix the rejected lines and record again.
 
 **Report progress after each department** in one line. If your context fills, nothing is lost: the ledger is the checkpoint, and `batch` continues where it stopped.
 
@@ -87,6 +91,8 @@ It refuses while checks have no verdict. Its numbers are the report's numbers.
 ## Step 6 — The report
 
 Only now load `templates/builder-report.md` (it holds all the report rules) and `templates/visual-report.html`. Produce the pair in `.polisher/`: the builder file for the AI or coder, and the visual report for the person.
+
+Then run `ledger.py check-report <target> <the visual report .html>` and fix any mismatch before sending it.
 
 The message that hands them over is short:
 

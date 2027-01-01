@@ -10,6 +10,9 @@ not done unless the run states why it stopped.
     ledger.py batch   <target> [--dept N] [--size 40]
     ledger.py record  <target> <verdicts.jsonl>
     ledger.py ran     <target> <tool> <output-file>
+    ledger.py app     <target> --url <address> | --failed "what you tried"
+    ledger.py reopen  <target> --needs url,other,model
+    ledger.py check-report <target> <report.html>
     ledger.py status  <target>
     ledger.py summary <target> [--stopped "why the run stopped early"]
 
@@ -153,7 +156,8 @@ def cmd_init(args):
             verdict = None
         c["verdict"] = verdict
     save_json(path, {"flags": flags, "started": old.get("started") or time.time(),
-                     "ran_by_hand": old.get("ran_by_hand", {}), "checks": checks})
+                     "ran_by_hand": old.get("ran_by_hand", {}), "app": old.get("app"),
+                     "checks": checks})
     todo = sum(1 for c in checks if not c["verdict"])
     print("ledger ready: %d checks, %d to do, %d ruled out or already done"
           % (len(checks), todo, len(checks) - todo))
@@ -253,6 +257,56 @@ def problems_with(v, check, status):
     return out
 
 
+def stamp(v):
+    """The text that must differ between checks, or None where sharing is honest."""
+    if v.get("by_rule"):
+        return None
+    if v["status"] == "pass":
+        return ("pass", str(v["evidence"]).strip().lower())
+    if v["status"] == "unverified" and v["needs"] != "install":
+        return ("unverified", str(v["reason"]).strip().lower())
+    return None
+
+
+def cmd_app(args):
+    ledger = load_ledger(args.target)
+    if not (args.url or args.failed):
+        sys.exit("give --url <address> or --failed \"what you tried and the error\"")
+    ledger["app"] = {"url": args.url} if args.url else {"failed": args.failed}
+    save_json(os.path.join(args.target, ".polisher", "ledger.json"), ledger)
+    print("recorded: %s" % (args.url or "could not run the app: " + args.failed))
+
+
+def cmd_reopen(args):
+    """Put unverified checks back on the to-do list."""
+    ledger = load_ledger(args.target)
+    wanted = args.needs.split(",")
+    n = 0
+    for c in ledger["checks"]:
+        v = c["verdict"]
+        if v and v["status"] == "unverified" and v.get("needs") in wanted:
+            c["verdict"] = None
+            n += 1
+    save_json(os.path.join(args.target, ".polisher", "ledger.json"), ledger)
+    print("reopened %d checks" % n)
+
+
+def cmd_check_report(args):
+    """The report's headline numbers must be the ledger's numbers."""
+    ledger = load_ledger(args.target)
+    count = collections.Counter(c["verdict"]["status"] if c["verdict"] else "todo"
+                                for c in ledger["checks"])
+    with open(args.report, encoding="utf-8") as fh:
+        text = " ".join(re.sub(r"<[^>]+>|[*_]", " ", fh.read()).split())
+    want = ["%d of %d checks pass" % (count["pass"], len(ledger["checks"])),
+            "%d fail" % count["fail"], "%d unverified" % count["unverified"],
+            "%d not applicable" % count["na"], "%d design ideas" % count["suggestion"]]
+    missing = [w for w in want if not re.search(r"(?<![\d,])" + re.escape(w), text)]
+    if missing:
+        sys.exit("report does not match the ledger. Missing: " + "; ".join(missing))
+    print("report matches the ledger")
+
+
 def cmd_record(args):
     ledger = load_ledger(args.target)
     by_id = {c["id"]: c for c in ledger["checks"]}
@@ -273,14 +327,27 @@ def cmd_record(args):
                 errors.append("line %d %s: %s" % (n, v["id"], "; ".join(found)))
             else:
                 accepted.append((check, v))
-    # One sentence stamped on many passes is not evidence.
-    stamps = collections.Counter(v["evidence"] for _, v in accepted if v["status"] == "pass")
-    stamped = {e for e, n in stamps.items() if n > 5}
+    # One sentence stamped on many checks is not a verdict. Count what is already
+    # in the ledger too, so splitting the file does not get around it.
+    app = ledger.get("app") or {}
+    seen = collections.Counter(stamp(c["verdict"]) for c in ledger["checks"] if c["verdict"])
     for check, v in list(accepted):
-        if v["status"] == "pass" and v["evidence"] in stamped:
+        why = None
+        if v["status"] == "unverified" and v["needs"] == "url":
+            if app.get("url"):
+                why = "the app is at %s: open it and judge this check" % app["url"]
+            elif not app.get("failed"):
+                why = ("try to run the app first, then record it: ledger.py app <target> "
+                       "--url <address>, or --failed \"what you tried and the error\"")
+        key = stamp(v)
+        if not why and key:
+            seen[key] += 1
+            if seen[key] > 5:
+                why = ("the same sentence is on more than 5 checks; say what THIS check "
+                       "needs. Not having read the code yet is not a reason: leave it not done")
+        if why:
             accepted.remove((check, v))
-            errors.append("%s: the same evidence is used on more than 5 passes; "
-                          "say what you looked at for this check" % check["id"])
+            errors.append("%s: %s" % (check["id"], why))
     for check, v in accepted:
         v.pop("id")
         v["at"] = time.time()
@@ -385,7 +452,8 @@ def main():
     ap = argparse.ArgumentParser(description="The Polisher checklist ledger")
     sub = ap.add_subparsers(dest="cmd", required=True)
     for name, fn in [("init", cmd_init), ("plan", cmd_plan), ("batch", cmd_batch),
-                     ("record", cmd_record), ("ran", cmd_ran), ("status", cmd_status), ("summary", cmd_summary)]:
+                     ("record", cmd_record), ("ran", cmd_ran), ("app", cmd_app),
+                     ("reopen", cmd_reopen), ("check-report", cmd_check_report), ("status", cmd_status), ("summary", cmd_summary)]:
         p = sub.add_parser(name)
         p.set_defaults(fn=fn)
         p.add_argument("target")
@@ -399,6 +467,13 @@ def main():
         if name == "ran":
             p.add_argument("tool")
             p.add_argument("output", help="saved output file, relative to the target")
+        if name == "app":
+            p.add_argument("--url")
+            p.add_argument("--failed")
+        if name == "reopen":
+            p.add_argument("--needs", required=True, help="comma list of: " + ", ".join(NEEDS))
+        if name == "check-report":
+            p.add_argument("report")
         if name == "summary":
             p.add_argument("--stopped")
     args = ap.parse_args()
