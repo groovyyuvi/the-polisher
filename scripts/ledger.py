@@ -11,7 +11,7 @@ not done unless the run states why it stopped.
     ledger.py record  <target> <verdicts.jsonl>
     ledger.py ran     <target> <tool> <output-file>
     ledger.py app     <target> --url <address> | --failed "what you tried"
-    ledger.py reopen  <target> --needs url,other,model
+    ledger.py reopen  <target> --needs url,device
     ledger.py check-report <target> <report.html>
     ledger.py status  <target>
     ledger.py summary <target> [--stopped "why the run stopped early"]
@@ -23,6 +23,7 @@ Python 3 standard library only.
 import argparse
 import collections
 import hashlib
+import html
 import json
 import math
 import os
@@ -42,8 +43,6 @@ NEEDS = {
     "device": "Run on a real device or simulator",
     "dashboard": "Check a dashboard or account setting (App Store, Supabase, Stripe, DNS...)",
     "decision": "Answer an owner decision",
-    "model": "Re-run on a stronger model",
-    "other": "Other (see the reason)",
 }
 
 
@@ -244,7 +243,8 @@ def problems_with(v, check, status):
                 "unverified": ["reason", "needs"], "na": ["reason"], "suggestion": ["evidence"]}[s]
     out += ["%s needs '%s'" % (s, f) for f in required if not str(v.get(f, "")).strip()]
     if s == "unverified" and v.get("needs") and v["needs"] not in NEEDS:
-        out.append("needs must be one of %s" % ", ".join(NEEDS))
+        out.append("needs must be one of %s. Hard, slow or unread is not a block: judge it, "
+                   "and add \"second_opinion\": true if unsure" % ", ".join(NEEDS))
     if s == "fail" and v.get("kind") and v["kind"] not in ("artifact", "behaviour"):
         out.append("kind must be artifact or behaviour")
     if s == "suggestion" and not check["option"]:
@@ -392,6 +392,51 @@ def cmd_status(args):
               % (len(done), todo, math.ceil(worked / len(done) * todo / 60)))
 
 
+PAGE_ORDER = [("fail", "Failed"), ("todo", "Not done"), ("unverified", "Unverified"),
+              ("suggestion", "Design ideas"), ("pass", "Passed"), ("na", "Not applicable")]
+
+
+def write_all_checks(target, checks):
+    """One page listing every check, so no number in a report is a dead end."""
+    esc = html.escape
+    sections = []
+    for status, title in PAGE_ORDER:
+        items = [c for c in checks
+                 if (c["verdict"]["status"] if c["verdict"] else "todo") == status]
+        depts = collections.OrderedDict()
+        for c in items:
+            depts.setdefault(c["dept_name"], []).append(c)
+        body = []
+        for name, group in depts.items():
+            rows = []
+            for c in group:
+                v = c["verdict"] or {}
+                notes = [(label, v[key]) for key, label in
+                         [("needs", "Waiting on"), ("reason", "Why"), ("means", "Means"),
+                          ("fix", "Fix"), ("time", "Time"), ("evidence", "Evidence")] if v.get(key)]
+                if v.get("second_opinion"):
+                    notes.append(("Note", "worth a second opinion"))
+                rows.append("<li><code>%s</code> %s%s</li>" % (
+                    c["id"], esc(c["text"]),
+                    "".join("<br><small><b>%s:</b> %s</small>" % (k, esc(str(x))) for k, x in notes)))
+            body.append("<details><summary>%s (%d)</summary><ul>%s</ul></details>"
+                        % (esc(name), len(group), "".join(rows)))
+        sections.append("<h2>%s (%d)</h2>%s" % (title, len(items), "".join(body)))
+    page = """<!DOCTYPE html><meta charset="utf-8"><title>Polisher: all checks</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>body{font:15px/1.5 system-ui,sans-serif;max-width:60em;margin:auto;padding:1em}
+li{margin:.6em 0;white-space:pre-wrap}summary{cursor:pointer}input{width:100%%;padding:.6em}</style>
+<h1>All %d checks</h1><input placeholder="Search every check" oninput="
+var q=this.value.toLowerCase();
+document.querySelectorAll('li').forEach(l=>l.hidden=!l.textContent.toLowerCase().includes(q));
+document.querySelectorAll('details').forEach(d=>d.open=!!q)">
+%s""" % (len(checks), "".join(sections))
+    path = os.path.join(target, ".polisher", "all-checks.html")
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(page)
+    return path
+
+
 def cmd_summary(args):
     ledger = load_ledger(args.target)
     checks = ledger["checks"]
@@ -431,7 +476,7 @@ def cmd_summary(args):
         groups[c["verdict"]["needs"]].append(c)
     for need, items in sorted(groups.items(), key=lambda kv: -len(kv[1])):
         depts = collections.Counter(c["dept_name"] for c in items)
-        lines.append("### %s: %d checks" % (NEEDS[need], len(items)))
+        lines.append("### %s: %d checks" % (NEEDS.get(need, "Not judged (old excuse, reopen these)"), len(items)))
         lines.append("Departments: " + ", ".join("%s %d" % d for d in depts.most_common()))
         reasons = collections.Counter(c["verdict"]["reason"] for c in items)
         lines += ["- %s (%d)" % r for r in reasons.most_common()] + [""]
@@ -446,6 +491,7 @@ def cmd_summary(args):
         fh.write("\n".join(lines) + "\n")
     print("\n".join(lines[:8]))
     print("\nwrote %s" % path)
+    print("wrote %s (every check, readable and searchable)" % write_all_checks(args.target, checks))
 
 
 def main():

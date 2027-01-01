@@ -63,7 +63,7 @@ Repeat until `batch` says there is nothing left. Write one JSON line per check i
 {"id":"D09-bbbbbb","status":"suggestion","evidence":"totals do not animate; an option, not a fault"}
 ```
 
-- `needs` is one of `install`, `url`, `device`, `dashboard`, `decision`, `model`, `other`. It builds the next-steps list, so pick the true one.
+- `needs` is one of `install`, `url`, `device`, `dashboard`, `decision`. There is no "needs a deeper review": you are the reviewer. If a check is hard, judge it and add `"second_opinion": true`. It builds the next-steps list, so pick the true one.
 - `kind` is `artifact` (proven from a file: keys, config, policy text) or `behaviour` (what the app does when running, read from code only, tagged "code-read, not live-tested").
 - `severity`: critical (data, money or accounts exposed) · high (legal, security hole, core function broken) · medium (degraded function, trust gap) · low (polish).
 - Evidence is specific to that check: a file and line, or what you searched and did not find. Never one sentence pasted across a batch.
@@ -96,7 +96,7 @@ The first line of your reply then says the run is not finished, why, what is lef
 python3 <polisher>/scripts/ledger.py summary <target>
 ```
 
-It refuses while checks have no verdict. Its numbers are the report's numbers.
+It refuses while checks have no verdict. Its numbers are the report's numbers. It also writes `.polisher/all-checks.html`, which lists every check with its verdict and reason. Deliver that file with the report pair, attached or sent to the owner, not only as a path on your machine.
 
 ## Step 6 — The report
 
