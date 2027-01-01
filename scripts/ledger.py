@@ -215,6 +215,12 @@ def cmd_plan(args):
         print("  optional tools, only on the owner's say-so (some are paid or need vetting):")
         for name, n in optional.most_common():
             print("    - %s: proves %d tagged check(s)" % (name, n))
+    depts = {c["dept"] for c in live}
+    paid = [t["name"] for t in manifest["tools"]
+            if t["cost"] != "free" and t["dept"] in depts]
+    if paid:
+        print("\nPaid or trial tools that touch these departments (never run unasked; nobody is")
+        print("sponsored and The Polisher earns nothing): %s" % ", ".join(paid))
     print("\nTime: no full run has been timed yet. Record the first batch, then")
     print("`ledger.py status` projects the rest from this run's own speed.")
 

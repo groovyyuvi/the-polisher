@@ -152,6 +152,14 @@ git clone https://github.com/groovyyuvi/the-polisher ~/.claude/skills/polisher
 
 Using another agent? Clone the repo anywhere and say: *"Follow RUN.md in that folder and audit this project."*
 
+**Or run it as one command,** with no prompting in between (needs the Claude Code command line):
+
+```bash
+python3 ~/.claude/skills/polisher/scripts/run_all.py /path/to/your/app --has "ios,has_payments"
+```
+
+Add `--mode quick` (cheapest) or `--mode deep` (strong model for everything). Add `--url http://localhost:3000 --browser` to include the running app. It prints progress, time left and cost as it goes.
+
 **What happens**
 
 1. It detects your stack and tells you the plan: what will be checked, what is skipped and why, and what is not installed.
@@ -189,6 +197,7 @@ the-polisher/
 │   ├── builder-report.md  ← the builder-file template (loaded at report time only)
 │   └── visual-report.html ← the visual report template (loaded at report time only)
 ├── scripts/
+│   ├── run_all.py         ← one command: loops through every check until none are left
 │   ├── ledger.py          ← tracks every check: nothing gets dropped without a reason
 │   ├── run_engines.py     ← runs the installed default engines, writes the results JSON
 │   └── freshness_check.py ← weekly check: are the wired tools still current upstream?

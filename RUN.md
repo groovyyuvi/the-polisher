@@ -12,6 +12,19 @@ If no target is named, ask which project to audit. If you cannot run scripts, sa
 
 If `<polisher>` is a git clone with no local changes, run `git -C <polisher> pull --ff-only` and re-read this file. If that fails, carry on and say the rules may be old.
 
+## Choosing how to run
+
+If the owner said "run everything" (or similar), use **full** and do not ask. Otherwise show this once and take one answer:
+
+| Choice | What happens | Cost |
+|---|---|---|
+| Quick | Tier 1: a small model judges every check | lowest |
+| Full (default) | Tier 1, then a strong model takes a second look at the fails and the doubtful ones | medium |
+| Deep | A strong model judges everything | highest |
+| Add the live app | Opens it in a browser for the visual, speed and accessibility checks | extra, and needs a browser |
+
+On a cloud machine the free tools have to be installed each time, which adds some minutes. Paid tools are a separate, later choice: name what each would add, and say plainly that nobody is sponsored and The Polisher earns nothing from them.
+
 ## Step 1 — Detect the stack and open the ledger
 
 Read `package.json`, `app.json`, `ios/`, `android/`, `pyproject.toml`, `go.mod`, `Cargo.toml`, `supabase/`, `*.tf` and the code, without asking. Set each flag that is true: `has_payments`, `kids_audience`, `has_email`, `uses_ai`, `ios`, `android`. When unsure, set the flag: a wrong flag costs some time, a missing one silently drops a department.
@@ -46,7 +59,18 @@ Automatic installs have limits:
 
 A tool that will not install under these limits stays not run, with the reason. Do not stop for it.
 
-## Step 3 — Judge, one batch at a time
+## Step 3 — Judge every check
+
+**If the `claude` command (or another agent that reads a prompt on stdin, via `--agent`) is available, use the runner.** It keeps the loop itself, so nothing depends on you remembering to continue:
+
+```bash
+python3 <polisher>/scripts/run_all.py <target> --mode full --has <flags>
+# with the running app: add --url <address> --browser  (lets the agent run commands)
+```
+
+Run it in the background if it may outlast your command time limit, and run the same command again if it is interrupted. When it finishes, go to Step 5.
+
+**Otherwise judge the batches yourself:**
 
 ```bash
 python3 <polisher>/scripts/ledger.py batch <target>             # prints up to 40 checks
