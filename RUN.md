@@ -27,6 +27,48 @@ Answer with this, briefly, then wait:
 
 ## Choosing how to run
 
+Four groups of checks. `ledger.py plan` gives the counts for this project.
+
+| Group | What it is | Model |
+|---|---|---|
+| `tier1` | Simple checks: store rules, legal pages, email, speed, launch, accessibility | cheap |
+| `tier2` | Skill checks: security, privacy, payments, AI safety, code | stronger |
+| `design` | How it looks and feels. Better with the running app | stronger |
+| `optional` | Design ideas. Suggestions only | cheap |
+
+- "Run everything": all four, with the models above. Do not ask.
+- "Run tier 1" (or tier 2, design, optional): only that group (`--only tier1`). The summary says what was not run.
+- Nothing chosen: show the table once and take one answer.
+- You can only change models if your host lets you. If not, run in the same order and say which model ran.
+
+**Installs are just a step, not a question,** when the owner asked for a run that needs them. Say it in one line: "Installing these free tools, which lets me prove N more checks", and go on. Some checks need the running app in a browser. Paid tools are a separate, later choice: name what each would add, and say nobody is sponsored and The Polisher earns nothing from them.
+
+## When the owner says "continue"
+
+1. Pull the latest rules (Step 0).
+2. `ledger.py init <target>` with no `--has`: it keeps the earlier verdicts and choices.
+3. `ledger.py reopen <target> --needs model,other` to clear excuses that are no longer accepted.
+4. `ledger.py status <target>`, then keep judging from Step 3 until nothing chosen is left. If the earlier groups are finished, take the next one.
+
+## Step 0 — Use the latest rules
+
+If `<polisher>` is a git clone with no local changes, run `git -C <polisher> pull --ff-only` and re-read this file. If that fails, carry on and say the rules may be old.
+
+## If they ask what this is or what it can do
+
+Answer with this, briefly, then wait:
+
+> The Polisher checks an app before launch: over a thousand checks covering security, privacy, payments, app store rules, accessibility, design and launch. It reports problems and does not change your code.
+>
+> - **Quick:** a simple model checks everything. Least usage. Good for a first look or a re-check.
+> - **Full (recommended):** the same, then a stronger model takes a second look at problems and doubtful calls.
+> - **Deep:** the stronger model checks everything. Best judgment, much more usage. For right before a launch.
+> - **Running app:** add its address to also check screens, speed and accessibility. Needs a browser.
+>
+> It is long: expect an hour or more. It saves as it goes, so it can be stopped and resumed. On a subscription it counts against your usage limits; on an API key it costs money. After the first batch I can give you a better estimate for your code.
+
+## Choosing how to run
+
 If the owner said "run everything" (or similar), use **full** and do not ask. Otherwise show this once and take one answer:
 
 | Choice | What happens | Cost |
@@ -63,7 +105,7 @@ In plain words, short:
 2. **What cannot run yet:** from `plan`, every missing tool with its install line and what it proves. Also anything needing a live URL, a device, a dashboard login, or a decision.
 3. **Cost:** the number of batches. A full run is long and uses a lot. No full run has been timed, so say that, and give a real projection after the first few batches with `ledger.py status`.
 
-**Installing.** If the owner said "run everything" (or similar), do not ask: install the missing free tools that `plan` lists, then run `run_engines.py` again, with the install folder on `PATH`, and continue. Otherwise ask once, and install nothing without a yes.
+**Installing.** If the owner said "run everything" or chose a group, do not ask: install the missing free tools that `plan` lists, then run `run_engines.py` again, with the install folder on `PATH`, and continue. Otherwise ask once, and install nothing without a yes.
 
 Automatic installs have limits:
 - Only command-line tools marked `default` in `TOOLS-MANIFEST.json`, from the upstream named there.
@@ -88,7 +130,7 @@ Run it in the background if it may outlast your command time limit, and run the 
 
 
 ```bash
-python3 <polisher>/scripts/ledger.py batch <target>             # prints up to 40 checks
+python3 <polisher>/scripts/ledger.py batch <target>             # prints up to 40 checks; add --only tier1 to stay in a group
 python3 <polisher>/scripts/ledger.py record <target> batch.jsonl
 ```
 
@@ -159,6 +201,6 @@ Plain words. No check numbers or tool jargon without saying what it is.
 - **Gate:** a new outside tool or skill passes the scan in `ENGINES.md` before its first run.
 - **Design ideas are suggestions.** Never applied because the owner said "run everything". Mockups only when asked.
 - **The owner's live test wins.** A behaviour finding the owner disproves becomes a pass, noted.
-- **"Do more" or "continue"** means take the next unlock on your own, after saying what it will cost, then update the same report.
+- **"Do more"** means take the next unlock on your own, after saying what it will cost, then update the same report.
 - **Recheck after fixes:** re-judge only the earlier fails, from fresh evidence, never from a commit message. Open with "N fixed, N still failing, N new".
 - **Never commit `.polisher/`.**

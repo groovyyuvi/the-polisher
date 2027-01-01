@@ -160,12 +160,16 @@ python3 ~/.claude/skills/polisher/scripts/run_all.py /path/to/your/app --has "io
 
 It works with the Claude Code command line. It also has settings for `codex`, `gemini` and `agy` (Antigravity), which have not been tried yet; any other command that reads a prompt can be passed with `--agent`. No command line? Ask your AI to follow RUN.md. It needs to read files and run Python, and it may stop early, in which case say "continue".
 
-| Choose | What it does | Pick it when |
+**Pick what to run** (`--only`, default is all four):
+
+| Group | What it is | Model used |
 |---|---|---|
-| `--mode quick` | A small model judges every check | First look, or a re-check |
-| `--mode full` (default) | Then a strong model re-checks problems and doubtful calls | Most of the time |
-| `--mode deep` | A strong model judges everything, using much more | Right before a launch |
-| `--url <address> --browser` | Also checks the running app | You have it running somewhere |
+| `tier1` | Simple checks: store rules, legal pages, email, speed, launch, accessibility | cheap |
+| `tier2` | Skill checks: security, privacy, payments, AI safety, code | stronger |
+| `design` | How it looks and feels | stronger |
+| `optional` | Design ideas, suggestions only | cheap |
+
+Some checks also need a free tool installed, or the running app (`--url <address> --browser`). `--mode quick` uses the cheap model for everything; `--mode deep` uses the strong one for everything.
 
 Expect an hour or more. No real app has been timed to the end yet; the runner prints the time left as it goes. On a subscription it uses your limits, not extra money.
 

@@ -46,6 +46,32 @@ NEEDS = {
 }
 
 
+# The four groups an owner can choose between. Split by department: a rule of
+# thumb for which model a check needs, not a judgment made check by check.
+GROUPS = collections.OrderedDict([
+    ("tier1", "Tier 1, simple checks (a cheap model can do these)"),
+    ("tier2", "Tier 2, skill checks (security, privacy, payments, AI, code: use a stronger model)"),
+    ("design", "Design checks (how it looks and feels: stronger model, the running app helps)"),
+    ("optional", "Optional design ideas (suggestions only, never faults)"),
+])
+
+
+def group(check):
+    if check["option"]:
+        return "optional"
+    if check["dept"] in (9, 10, 11, 17):
+        return "design"
+    return "tier2" if check["dept"] in (1, 2, 3, 7, 12) else "tier1"
+
+
+def chosen(only):
+    names = [g for g in (only or "").split(",") if g] or list(GROUPS)
+    bad = [g for g in names if g not in GROUPS]
+    if bad:
+        sys.exit("unknown group(s): %s. Valid: %s" % (", ".join(bad), ", ".join(GROUPS)))
+    return names
+
+
 def load_json(path, default=None):
     if not os.path.exists(path):
         return default
@@ -136,7 +162,10 @@ def engine_ran(check, status):
 
 
 def cmd_init(args):
-    flags = [f for f in args.has.split(",") if f]
+    saved = load_json(os.path.join(args.target, ".polisher", "ledger.json"), {})
+    # Without --has, keep what an earlier run detected.
+    flags = (saved.get("flags", []) if args.has is None
+             else [f for f in args.has.split(",") if f])
     bad = [f for f in flags if f not in FLAGS]
     if bad:
         sys.exit("unknown flag(s): %s. Valid: %s" % (", ".join(bad), ", ".join(FLAGS)))
@@ -174,6 +203,14 @@ def cmd_plan(args):
     print("THE PLAN\n")
     print("Will check (%d checks, %d of them optional design ideas):"
           % (len(live), sum(c["option"] for c in live)))
+    print("\nBy group (choose any, or all):")
+    status_now = engine_status(args.target)
+    for key, label in GROUPS.items():
+        mine = [c for c in live if group(c) == key]
+        waiting = sum(1 for c in mine if c["engines"] and not engine_ran(c, status_now))
+        print("  %-8s %4d checks  %s%s" % (key, len(mine), label,
+              "; %d more become provable after installs" % waiting if waiting else ""))
+    print()
     batches = 0
     for (num, name), checks in by_dept.items():
         n = math.ceil(len(checks) / 40)
@@ -227,7 +264,8 @@ def cmd_plan(args):
 
 def cmd_batch(args):
     ledger = load_ledger(args.target)
-    todo = [c for c in ledger["checks"] if not c["verdict"]
+    wanted = chosen(args.only)
+    todo = [c for c in ledger["checks"] if not c["verdict"] and group(c) in wanted
             and (args.dept is None or c["dept"] == args.dept)]
     if not todo:
         print("nothing left to do%s" % ("" if args.dept is None else " in department %d" % args.dept))
@@ -390,6 +428,11 @@ def cmd_status(args):
     for (num, name), r in rows.items():
         print("%2d %-28s %5d %5d %5d %5d %5d %5d" % (num, name, r["todo"], r["pass"], r["fail"],
                                                      r["unverified"], r["na"], r["suggestion"]))
+    print()
+    for key in GROUPS:
+        mine = [c for c in ledger["checks"]
+                if group(c) == key and not (c["verdict"] or {}).get("by_rule")]
+        print("%-8s %4d of %4d done" % (key, sum(1 for c in mine if c["verdict"]), len(mine)))
     done = sorted(c["verdict"]["at"] for c in ledger["checks"]
                   if c["verdict"] and "at" in c["verdict"])
     todo = sum(1 for c in ledger["checks"] if not c["verdict"])
@@ -517,8 +560,9 @@ def main():
         p.set_defaults(fn=fn)
         p.add_argument("target")
         if name == "init":
-            p.add_argument("--has", default="", help="comma list of: " + ", ".join(FLAGS))
+            p.add_argument("--has", help="comma list of: " + ", ".join(FLAGS))
         if name == "batch":
+            p.add_argument("--only", help="comma list of: tier1, tier2, design, optional")
             p.add_argument("--dept", type=int)
             p.add_argument("--size", type=int, default=40)
         if name == "record":

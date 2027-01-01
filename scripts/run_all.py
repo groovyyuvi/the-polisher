@@ -7,9 +7,12 @@ records the answers in the ledger, and does not stop until nothing is left.
 
     run_all.py <target> [--mode quick|full|deep] [--url http://...] [--browser]
 
-    quick  tier 1 only: a small model judges every check
-    full   tier 1, then a strong model re-judges the fails and doubtful ones
-    deep   a strong model judges everything (most expensive)
+    quick  a small model judges everything
+    full   small model for tier 1 and ideas, strong model for tier 2 and design,
+           then a strong second look at the small model's fails and doubtful calls
+    deep   a strong model judges everything (most usage)
+
+--only tier1 (or tier2, design, optional, comma separated) runs just that part.
 
 Needs a command-line agent (claude, codex, gemini, agy, or your own). With
 claude it may only read files; other agents follow their own permission settings. --browser also lets it run commands, so it can open the
@@ -169,6 +172,8 @@ def main():
     ap = argparse.ArgumentParser(description="Run every Polisher check unattended")
     ap.add_argument("target")
     ap.add_argument("--mode", choices=["quick", "full", "deep"], default="full")
+    ap.add_argument("--only", help="run just these groups: tier1,tier2,design,optional "
+                    "(default: all)")
     ap.add_argument("--has", help="comma list of: " + ", ".join(L.FLAGS))
     ap.add_argument("--url", help="where the running app is")
     ap.add_argument("--browser", action="store_true",
@@ -209,18 +214,28 @@ def main():
     engines = [sys.executable, "-B", os.path.join(HERE, "run_engines.py"), args.target]
     subprocess.run(engines + (["--url", args.url] if args.url else []), check=False)
 
-    first = args.strong if args.mode == "deep" else args.small
-    run_pass(args, "Tier 1", first, lambda c: not c["verdict"], args.mode == "deep")
+    wanted = L.chosen(args.only)
+    for key in wanted:
+        strong = args.mode == "deep" or (args.mode == "full" and key in ("tier2", "design"))
+        run_pass(args, L.GROUPS[key].split(" (")[0], args.strong if strong else args.small,
+                 lambda c: not c["verdict"] and L.group(c) == key, strong)
     if args.mode == "full":
         def doubtful(c):
             v = c["verdict"]
             return bool(v and not v.get("reviewed") and
                         (v["status"] == "fail" or v.get("second_opinion")))
-        run_pass(args, "Tier 2 (second look)", args.strong, doubtful, True)
+        run_pass(args, "Second look at fails and doubtful calls", args.strong, doubtful, True)
 
-    left = sum(1 for c in L.load_ledger(args.target)["checks"] if not c["verdict"])
-    why = "%d checks still have no accepted verdict; run the same command again" % left
-    L.cmd_summary(argparse.Namespace(target=args.target, stopped=why if left else None))
+    left = [c for c in L.load_ledger(args.target)["checks"] if not c["verdict"]]
+    why = []
+    unfinished = sum(1 for c in left if L.group(c) in wanted)
+    skipped = [g for g in L.GROUPS if g not in wanted and any(L.group(c) == g for c in left)]
+    if unfinished:
+        why.append("%d chosen checks have no accepted verdict; run the same command again"
+                   % unfinished)
+    if skipped:
+        why.append("you chose only %s; not run: %s" % (", ".join(wanted), ", ".join(skipped)))
+    L.cmd_summary(argparse.Namespace(target=args.target, stopped="; ".join(why) or None))
 
 
 if __name__ == "__main__":
